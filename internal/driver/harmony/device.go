@@ -140,6 +140,24 @@ func (d *Device) tempOutputChecked(ctx context.Context, tool, ext string, checkH
 		cleaned = err == nil
 		return raw, err
 	}
+	// A layout is text, so one HDC shell can dump, read and remove it.
+	// Keep the same cleanup fallback if the shell is interrupted.
+	if tool == "dumpLayout" && ext == ".json" {
+		const marker = "__PINKY_LAYOUT__"
+		args := append([]string{"uitest", tool, "-p", remote}, extra...)
+		command := shellCommand("trap", shellCommand("rm", "-f", remote), "EXIT") + "; " +
+			shellCommand(args...) + " && " + shellCommand("printf", "\n"+marker+"\n") + " && " + shellCommand("cat", remote)
+		out, err := d.shellScript(ctx, command)
+		if err != nil {
+			return nil, err
+		}
+		header, payload, ok := bytes.Cut(out, []byte(marker))
+		if !ok || !bytes.Contains(header, []byte("saved to")) {
+			return nil, fmt.Errorf("harmony: layout did not produce output")
+		}
+		cleaned = true
+		return payload, nil
+	}
 	args := append([]string{"uitest", tool, "-p", remote}, extra...)
 	out, err := d.shell(ctx, args...)
 	if err != nil {
@@ -180,76 +198,89 @@ func (d *Device) screenState(ctx context.Context) (string, error) {
 	return focus, safeWindow(string(out), focus)
 }
 
-func (d *Device) tree(ctx context.Context) (*screen.Screen, error) {
-	locked, err := d.locked(ctx)
+// readTree batches the lock/window guards before and after the UITest
+// read. Keep window identity, not just bundle name, through an OCR read.
+func (d *Device) readTree(ctx context.Context, areas *[]image.Rectangle) (*screen.Screen, string, error) {
+	focus, err := d.screenState(ctx)
+	if errors.Is(err, driver.ErrLocked) {
+		return &screen.Screen{Locked: true, CapturedAt: time.Now()}, "", nil
+	}
 	if err != nil {
-		return nil, err
-	}
-	if locked {
-		return &screen.Screen{Locked: true, CapturedAt: time.Now()}, nil
-	}
-	out, err := d.shell(ctx, "hidumper", "-s", "WindowManagerService", "-a", "-a")
-	if err != nil {
-		return nil, err
-	}
-	focus, err := focusedWindow(string(out))
-	if err != nil {
-		return nil, err
-	}
-	if err := safeWindow(string(out), focus); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	raw, err := d.tempOutput(ctx, "dumpLayout", ".json", "-w", focus)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	s, err := parseLayout(raw, focus)
+	s, err := parseLayoutWithAreas(raw, focus, areas)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	if err := d.requireUnlocked(ctx); err != nil {
-		return nil, err
+	after, err := d.screenState(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	if after != focus {
+		return nil, "", fmt.Errorf("harmony: window changed during layout")
 	}
 	s.App.Name = d.label(ctx, s.App.ID)
-	return s, nil
+	return s, focus, nil
 }
 
 func (d *Device) Observe(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, error) {
+	// A requested observation must not wait behind an optional mirror
+	// screenshot. The same mutex still serializes all phone commands.
+	done := d.preferInput()
+	defer done()
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	s, err := d.tree(ctx)
+	var candidates []image.Rectangle
+	var scan *[]image.Rectangle
+	if opt.OCR && !opt.OCRAll {
+		scan = &candidates
+	}
+	s, focus, err := d.readTree(ctx, scan)
 	if err != nil || s.Locked {
 		return s, err
 	}
-	missing := false
-	for _, e := range s.Elements {
-		if e.Role == screen.RoleButton && e.Label == "" {
-			missing = true
-			break
-		}
+	regions := selectOCRRegions(s, opt, candidates)
+	if len(regions) == 0 || ocr.Supported() != nil || (opt.MayCapture != nil && !opt.MayCapture(s)) {
+		return s, nil
 	}
-	if (opt.OCR || missing) && ocr.Supported() == nil && (opt.MayCapture == nil || opt.MayCapture(s)) {
-		img, err := d.capture(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if img.Bounds().Dx() != s.Width || img.Bounds().Dy() != s.Height {
-			return nil, fmt.Errorf("harmony: screenshot coordinates changed")
-		}
-		lines, err := ocr.RecognizeImage(img, ocr.Options{Languages: ocr.Languages})
-		if err != nil {
-			return nil, err
-		}
-		after, err := d.tree(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if after.Locked || after.App.ID != s.App.ID {
-			return nil, fmt.Errorf("harmony: screen changed during OCR")
-		}
-		s.Elements = append(s.Elements, ocr.Extras(s.Elements, lines, s.Width, s.Height)...)
+	img, err := d.captureForWindow(ctx, image.Point{}, focus)
+	if err != nil {
+		return nil, err
 	}
-	return s, nil
+	if img.Bounds().Dx() != s.Width || img.Bounds().Dy() != s.Height {
+		return nil, fmt.Errorf("harmony: screenshot coordinates changed")
+	}
+	lines, ocrErr := recognizeRegions(img, regions, ocr.RecognizeImage)
+	after, current, err := d.readTree(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if after.Locked || current != focus || after.App.ID != s.App.ID || after.Width != s.Width || after.Height != s.Height || (opt.MayCapture != nil && !opt.MayCapture(after)) {
+		return nil, fmt.Errorf("harmony: screen changed during OCR")
+	}
+	if ocrErr != nil {
+		if opt.OCRAll {
+			return nil, ocrErr
+		}
+		after.Partial = true // the structure is fresh; optional text is missing
+		return after, nil
+	}
+	// Drop OCR rather than attaching stale pixel text to a changed tree.
+	// The fresh structured result remains usable; an explicit OCR request
+	// reports the change so its caller can choose to observe again.
+	if !sameLayout(s, after) {
+		if opt.OCRAll {
+			return nil, fmt.Errorf("harmony: layout changed during OCR")
+		}
+		after.Partial = true
+		return after, nil
+	}
+	after.Elements = append(after.Elements, ocr.Extras(after.Elements, lines, after.Width, after.Height)...)
+	return after, nil
 }
 
 func (d *Device) capture(ctx context.Context) (image.Image, error) {
@@ -272,9 +303,16 @@ func displaySize(header []byte) image.Point {
 // The live mirror captures fewer pixels, then restores the native coordinate
 // space on the host. Agent screenshots and OCR retain full resolution.
 func (d *Device) capturePreview(ctx context.Context, native image.Point) (image.Image, error) {
+	return d.captureForWindow(ctx, native, "")
+}
+
+func (d *Device) captureForWindow(ctx context.Context, native image.Point, expectedFocus string) (image.Image, error) {
 	focus, err := d.screenState(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if expectedFocus != "" && focus != expectedFocus {
+		return nil, fmt.Errorf("harmony: window changed before screenshot")
 	}
 	// JPEG keeps a busy home screen small enough for HDC's shell channel.
 	// Raw binary shell output is unsafe: HDC transforms control bytes, so

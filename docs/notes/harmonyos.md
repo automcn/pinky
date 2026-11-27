@@ -175,3 +175,38 @@ and the HarmonyOS race suite. USB device discovery passed on the nova
 changed during OCR; the hardware mirror and approval/typing demonstration
 are therefore not yet accepted for this revision. No personal screen
 recording was retained. The installed Pinky application was not replaced.
+
+## Structured observation follow-up (separate from the upstream review)
+
+The observer respects OCR=false, distinguishes auto OCR from explicit
+OCRAll, and detects sparse focused windows or large native Web/Canvas/
+XComponent regions instead of treating any unnamed icon as missing text.
+It captures once and recognizes only the selected regions in auto mode,
+mapping results back to the original screen coordinates. Reads interrupt
+optional preview captures. The lock/window guards are batched; the
+UITest layout dump, read and cleanup use one shell. An unchanged,
+already-labelled screen with cached app name takes three HDC commands
+instead of six, as checked by a synthetic runner test.
+
+The focus window is checked before and after the tree and screenshot
+reads, and the gateway capture authorization is checked again before
+returning OCR. If optional OCR fails or the tree changes, a fresh,
+validated structured screen is returned as partial; explicit full OCR
+reports failure rather than merging stale pixel results. Native
+RichEditor nodes, when exposed by UITest, normalize to input. The
+driver's existing verified-focus typing and gateway policies remain
+unchanged. No new output schema or platform-specific Soul workflow is
+introduced here. Hardware timings and OCR coverage are not claimed
+until a stable, non-personal phone screen can be measured.
+
+
+## Experimental programmatic observation (separate follow-up)
+
+The native retained UI nodes now carry an observation-local child path
+internally, separate from the existing stable reference key. The MCP
+observer can return versioned JSON and visible parent refs, with optional
+root/depth filtering. No native path, identifier, internal input content
+or hint is included in this response. Text-format calls are unchanged.
+The gateway is still the authority for device scope, policy, stale refs
+and approvals. This is a separate follow-up, not a requirement for the
+native-driver PR. See [MCP reference](../mcp.md#structured-screen-observations-experimental).
