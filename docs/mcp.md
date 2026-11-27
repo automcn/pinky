@@ -122,7 +122,7 @@ Pinky is a stateful Streamable HTTP server: `initialize` returns an `Mcp-Session
 
 ## Results
 
-Every tool returns one text block (plus a JPEG image block for `phone_observe { screenshot: true }`). Results are text for models, not JSON:
+By default, every tool returns one text block (plus a JPEG image block for `phone_observe { screenshot: true }`). This compact text format is unchanged. Programmatic clients can opt in to a structured screen observation (below). The default result is:
 
 ```text
 <status> · <device name> · approval_id: <id> · rule: <rule> · settle: timeout
@@ -138,6 +138,33 @@ note: "<the person's note>"
 - `phone_connect`, `phone_observe` and `phone_handoff` always send the whole screen.
 - Files saved for the agent ([below](#saving-screenshots-and-reports)) follow the first lines, one `saved: <path> · <size>` line each; over HTTP the sentences give download links instead.
 - A blocked app shows as `app: blocked app` with no elements; its toasts and dialogs are dropped, and no screenshot is returned. An app the person allowed for the task (see `phone_launch`) shows as usual, `ocr` lines included, but still without screenshots: OCR reads it from a picture the driver keeps in memory and drops.
+
+### Structured screen observations (experimental)
+
+`phone_observe {"format":"json"}` returns version 1 of the screen view
+both as MCP structuredContent and as a JSON text block for older clients.
+It uses the same gateway-filtered screen as the normal text result.
+The response contains status/error, device and screen metadata, and
+elements with role, label, ref (for tree elements), source, bounds and
+states. It does not expose raw native IDs, ancestry paths, input content
+or hints. A blocked app remains blocked with no elements.
+
+HarmonyOS can include parent_ref between visible retained nodes when a
+hierarchy is available. To get a small skeleton, use
+`{"format":"json","max_depth":1}`; to read a subtree use
+`{"format":"json","root_ref":12,"max_depth":2}` with a ref from a fresh
+observation. The response reports hierarchy availability and whether the
+view was filtered. Subtree queries fail if hierarchy is unavailable or
+the root is not present. Unlabeled wrappers omitted from the ordinary
+screen view are not reconstructed, and OCR text has no tree parent.
+Other drivers may return a flat JSON view. Filtering reduces returned
+data, not the cost of retrieving the native tree.
+
+Do not use partial, locked, unsettled or filtered views as proof that
+a target does not exist. Existing phone_tap and phone_type refs, leases,
+staleness checks and approvals still apply; JSON mode does not grant
+permission to act. Screenshot and download requests use the default
+text format.
 
 ### Statuses
 

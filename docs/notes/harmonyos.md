@@ -175,3 +175,15 @@ driver's existing verified-focus typing and gateway policies remain
 unchanged. No new output schema or platform-specific Soul workflow is
 introduced here. Hardware timings and OCR coverage are not claimed
 until a stable, non-personal phone screen can be measured.
+
+
+## Experimental programmatic observation (separate follow-up)
+
+The native retained UI nodes now carry an observation-local child path
+internally, separate from the existing stable reference key. The MCP
+observer can return versioned JSON and visible parent refs, with optional
+root/depth filtering. No native path, identifier, internal input content
+or hint is included in this response. Text-format calls are unchanged.
+The gateway is still the authority for device scope, policy, stale refs
+and approvals. This is a separate follow-up, not a requirement for the
+native-driver PR. See [MCP reference](../mcp.md#structured-screen-observations-experimental).

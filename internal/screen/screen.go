@@ -78,6 +78,11 @@ type Element struct {
 	// indices, so that the signature survives unrelated layout changes.
 	// It identifies elements and is never shown to agents.
 	Path string
+	// TreePath is an observation-local hierarchy of child indices, when a
+	// driver can provide it. It is not a stable action reference and is
+	// never serialized directly. MCP may derive parent refs from the
+	// already filtered visible elements, not from the raw native tree.
+	TreePath string `json:"-"`
 	// ID is the platform's resource id or accessibility identifier, if any.
 	ID string
 	// Content is, for a text field, the text typed into it as Label shows

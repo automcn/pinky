@@ -61,8 +61,8 @@ func parseLayoutWithAreas(raw []byte, focus string, areas *[]image.Rectangle) (*
 	if s.Width > s.Height {
 		s.Orientation = "landscape"
 	}
-	var walk func(*uiNode, string)
-	walk = func(n *uiNode, path string) {
+	var walk func(*uiNode, string, string)
+	walk = func(n *uiNode, path, treePath string) {
 		a := n.Attrs
 		if a["visible"] == "false" {
 			return
@@ -101,7 +101,7 @@ func parseLayoutWithAreas(raw []byte, focus string, areas *[]image.Rectangle) (*
 			}
 		}
 		if !r.Empty() && (label != "" || role == screen.RoleInput || a["clickable"] == "true" || a["scrollable"] == "true") {
-			e := screen.Element{Role: role, Label: label, Bounds: r, ID: a["id"], Path: path, Source: screen.SourceTree}
+			e := screen.Element{Role: role, Label: label, Bounds: r, ID: a["id"], Path: path, TreePath: treePath, Source: screen.SourceTree}
 			for _, st := range [][2]string{{"focused", screen.StateFocused}, {"selected", screen.StateSelected}, {"checked", screen.StateChecked}, {"scrollable", screen.StateScrollable}, {"password", screen.StatePassword}} {
 				if a[st[0]] == "true" {
 					e.States = append(e.States, st[1])
@@ -117,10 +117,10 @@ func parseLayoutWithAreas(raw []byte, focus string, areas *[]image.Rectangle) (*
 		}
 		path += "/" + typ + ":" + a["id"]
 		for i := range n.Children {
-			walk(&n.Children[i], path)
+			walk(&n.Children[i], path, treePath+"/"+strconv.Itoa(i))
 		}
 	}
-	walk(main, "")
+	walk(main, "", "0")
 	if areas != nil {
 		*areas = detectOCRAreas(main, s, focus)
 	}
