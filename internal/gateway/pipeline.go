@@ -2764,7 +2764,11 @@ func (g *Gateway) settle(ctx context.Context, d *device, limit time.Duration) bo
 		settled, err := s.WaitSettled(ctx, limit)
 		return err == nil && settled
 	}
-	deadline := time.Now().Add(limit)
+	// Polling drivers can spend seconds reading one layout. Bound the
+	// reads as well as the sleeps; the final post-action read uses the
+	// caller's original context and still verifies the resulting screen.
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
 	if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 		return false
 	}
@@ -2772,7 +2776,7 @@ func (g *Gateway) settle(ctx context.Context, d *device, limit time.Duration) bo
 	if err != nil {
 		return false
 	}
-	for time.Now().Before(deadline) {
+	for ctx.Err() == nil {
 		if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 			return false
 		}

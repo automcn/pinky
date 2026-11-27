@@ -210,3 +210,39 @@ or hint is included in this response. Text-format calls are unchanged.
 The gateway is still the authority for device scope, policy, stale refs
 and approvals. This is a separate follow-up, not a requirement for the
 native-driver PR. See [MCP reference](../mcp.md#structured-screen-observations-experimental).
+
+## Chat action latency on the Mac host
+
+In the November 28 investigation, the active rich-editor build predated the
+structured observation optimization. An unnamed button could trigger a full
+screenshot, Vision recognition and a second layout even during an OCR-off
+settle probe. Each standalone action also starts with a fresh read. The
+gateway polls drivers without a native Settler, then reads the result after
+the action. The fallback previously checked its deadline between polls,
+allowing a single slow read to exceed the whole wait budget.
+
+The host sampled existing HDC child process lifetimes at roughly 150 ms
+resolution while a separate task used the phone. Only operation categories
+and timings were retained. In a 19.86 s recorded input step, four layout
+dumps occupied about 4.9 s, four layout reads about 1.3 s, and four
+snapshot/encode/return commands about 4.4 s. During a 16.13 s tap the same
+categories occupied about 4.9, 1.2 and 4.5 s. These are overlapping host
+activity windows (including preview work), not an exclusive per-call trace.
+Command runtimes include device execution and process/transport overhead;
+they do not isolate USB wire time. History step durations start inside the
+gateway and exclude the initial action read.
+
+A local Vision replay of a previously recorded 408 x 925 frame upscaled to
+1224 x 2776 took 340 ms on the first run and 137–169 ms on six warm runs.
+The archived frame has less detail than the live source. No live capture
+or phone command was issued by the profiler.
+
+The integration already combines layout dump/read/cleanup and skips pixel
+reads on well-labelled screens. The polling fallback now also propagates
+its own deadline to reads and sleeps. The final result read keeps the
+original call context. A regression with a 900 ms layout and a 180 ms
+wait measured 902 ms before and 181 ms after. This measures only the settle
+phase. Driver cancellation and cleanup can add overhead on hardware.
+Run `go test ./internal/gateway -run TestPollingSettleBoundsSlowLayoutRead`
+and `go test ./internal/driver/harmony -run TestObserveStructuredReadUsesThreeCommands`.
+End-to-end measurements on the new build are pending a free device.
