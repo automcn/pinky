@@ -177,9 +177,10 @@ type Gateway struct {
 	// trafficOn lists the phones whose network traffic agents may read
 	// (traffic.go), trafficRoute the Android phones Pinky routes through
 	// itself during tasks (capture.go).
-	trafficOn    map[string]bool
-	trafficRoute map[string]bool
-	prune        chan struct{} // asks the retention loop to run now
+	trafficHidden map[string]int // requests omitted while the person held the phone
+	trafficOn     map[string]bool
+	trafficRoute  map[string]bool
+	prune         chan struct{} // asks the retention loop to run now
 	// serviceRestarts is when the device service of each platform last
 	// restarted through Pinky, by the person's click or by itself
 	// (servicerestart.go).
@@ -232,6 +233,7 @@ func New(o Options) (*Gateway, error) {
 		started:          map[string]bool{},
 		prune:            make(chan struct{}, 1),
 		trafficOn:        map[string]bool{},
+		trafficHidden:    map[string]int{},
 		trafficRoute:     map[string]bool{},
 		windows:          map[string]*unlockWindow{},
 		pinRefused:       map[string]bool{},

@@ -867,3 +867,18 @@ func TestTrafficListenFailedNamesThePort(t *testing.T) {
 		t.Fatalf("setup after %+v", st)
 	}
 }
+
+func TestReleaseWhileCaptureSetupIsBusy(t *testing.T) {
+	g, _ := newTestGateway(t, func(o *Options) { o.DiscoverEvery = time.Hour })
+	s, _ := connect(t, g, "synthetic release")
+	g.cap.mu.Lock()
+	defer g.cap.mu.Unlock()
+	done := make(chan *Result, 1)
+	go func() { done <- s.Release(context.Background(), ReleaseRequest{Device: "pixel", Outcome: "done"}) }()
+	select {
+	case r := <-done:
+		mustStatus(t, r, StatusSettled)
+	case <-time.After(time.Second):
+		t.Fatal("release waited for proxy setup")
+	}
+}

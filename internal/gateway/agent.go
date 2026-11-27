@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -1394,7 +1395,11 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 		answer = out
 	}
 	give := answer.Decision.Allows()
+	start := time.Now()
+	timer := time.AfterFunc(3*time.Second, func() { g.logReleaseWait() })
+	defer timer.Stop()
 	g.mu.Lock()
+	acquired := time.Now()
 	var names []string
 	var exports []taskExport
 	var released []*lease
@@ -1419,6 +1424,7 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 		g.endLeaseLocked(l, outcome, req.Summary)
 	}
 	g.mu.Unlock()
+	g.log.Info("release completed", "leases", len(released), "lock_wait", acquired.Sub(start), "finish", time.Since(acquired))
 	if len(released) == 0 {
 		return &Result{Status: StatusSettled, Message: "Nothing to release."}
 	}
@@ -1435,6 +1441,31 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 		res.Note = answer.Note
 	}
 	return res
+}
+
+// Log only function names, never argument values, from blocked release calls.
+func (g *Gateway) logReleaseWait() {
+	n, _ := runtime.GoroutineProfile(nil)
+	records := make([]runtime.StackRecord, n+32)
+	n, ok := runtime.GoroutineProfile(records)
+	if !ok {
+		return
+	}
+	for _, rec := range records[:n] {
+		var names []string
+		frames := runtime.CallersFrames(rec.Stack())
+		for {
+			f, more := frames.Next()
+			names = append(names, f.Function)
+			if strings.HasSuffix(f.Function, "/gateway.(*Session).Release") {
+				g.log.Warn("release still running", "frames", strings.Join(names, " <- "))
+				break
+			}
+			if !more {
+				break
+			}
+		}
+	}
 }
 
 // Observe implements phone_observe.

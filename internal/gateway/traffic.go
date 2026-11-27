@@ -126,7 +126,7 @@ func (g *Gateway) SetTraffic(deviceID string, on bool) error {
 		if l := d.lease; l != nil {
 			l.trafficGranted, l.trafficBodiesGranted = false, false
 		}
-		g.dropTraffic(d.id)
+		g.dropTrafficLocked(d.id)
 	}
 	if g.store != nil {
 		id := d.id
@@ -233,9 +233,9 @@ func (s *Session) Traffic(ctx context.Context, req TrafficRequest) *Result {
 		return g.finish(l, res)
 	}
 	reqs := g.cap.store.Requests(traffic.Query{Device: d.id, From: from, To: now})
-	g.cap.mu.Lock()
-	hidden := g.cap.hidden[d.id]
-	g.cap.mu.Unlock()
+	g.mu.Lock()
+	hidden := g.trafficHidden[d.id]
+	g.mu.Unlock()
 	// Leave out what the person did while they held the phone (the proxy
 	// keeps none of it; this covers requests that were under way).
 	kept := reqs[:0]

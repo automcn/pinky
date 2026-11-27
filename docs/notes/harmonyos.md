@@ -263,3 +263,14 @@ and fallback settling avoids launching another layout read when its last
 read duration exceeds the remaining budget. It still waits until the
 deadline and the action still needs its final full observation. The
 follow-up build was not started on the occupied phone.
+
+During a normal conversation the timed build took 10.18 seconds to enter
+text and 7.68 seconds to confirm one outgoing message. A slow release
+sample showed the gateway waiting in dropTraffic for the proxy setup
+mutex. A simultaneous macOS sample showed a pending Keychain read.
+Release now clears the task's capture store and omitted-request count
+without acquiring the proxy setup mutex. TestReleaseWhileCaptureSetupIsBusy
+holds that mutex throughout release to reproduce the original stall.
+The affected device release took 224.712 seconds end to end, including
+224.706 seconds in traffic cleanup. After the fix a read-only check on
+the same device released in 0.006 seconds end to end (one sample).

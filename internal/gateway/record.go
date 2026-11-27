@@ -296,13 +296,15 @@ func (g *Gateway) endLeaseLocked(l *lease, outcome, summary string) {
 	if l.ended {
 		return
 	}
+	started := time.Now()
 	l.ended, l.endedBy = true, outcome
 	d := l.dev
 	g.quietLocked(d, quietHandoff, false)
 	// What the proxy captured belongs to the task: it goes with it, and
 	// the proxy stops (and the phone's proxy setting goes back) shortly.
-	g.dropTraffic(d.id)
+	g.dropTrafficLocked(d.id)
 	g.captureSoon()
+	trafficDone := time.Now()
 	if d.lease == l {
 		// Person control stays with the device until HandBack.
 		d.lease = nil
@@ -328,7 +330,9 @@ func (g *Gateway) endLeaseLocked(l *lease, outcome, summary string) {
 		l.session.barred[d.id] = true
 		g.noteStopLocked(l.session, d.id)
 	}
+	detached := time.Now()
 	l.cancel()
+	cancelled := time.Now()
 	t := l.task
 	t.state = stateForOutcome(outcome)
 	t.ended = time.Now()
@@ -374,4 +378,6 @@ func (g *Gateway) endLeaseLocked(l *lease, outcome, summary string) {
 	g.emit(Event{Kind: EventTasks, DeviceID: d.id, TaskID: t.id})
 	g.emit(Event{Kind: EventDevices, DeviceID: d.id})
 	g.emit(Event{Kind: EventNeeds, DeviceID: d.id})
+	g.log.Info("task release phases", "elapsed", time.Since(started), "traffic_cleanup", trafficDone.Sub(started),
+		"detach", detached.Sub(trafficDone), "cancel", cancelled.Sub(detached), "finalize", time.Since(cancelled))
 }
