@@ -3,6 +3,7 @@ package harmony
 import (
 	"encoding/json"
 	"fmt"
+	"image"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,12 @@ func bounds(s string) screen.Rect {
 // parseLayout uses the focused window only, not another application's
 // notifications or task snapshots. Unknown foreground identity fails closed.
 func parseLayout(raw []byte, focus string) (*screen.Screen, error) {
+	return parseLayoutWithAreas(raw, focus, nil)
+}
+
+// Keep the raw UITest hierarchy available only for this read; it need not
+// be returned to the agent to decide which areas are missing semantics.
+func parseLayoutWithAreas(raw []byte, focus string, areas *[]image.Rectangle) (*screen.Screen, error) {
 	var root uiNode
 	if err := json.Unmarshal(raw, &root); err != nil {
 		return nil, fmt.Errorf("harmony: UITest layout: %w", err)
@@ -76,7 +83,7 @@ func parseLayout(raw []byte, focus string) (*screen.Screen, error) {
 		switch strings.ToLower(typ) {
 		case "button":
 			role = screen.RoleButton
-		case "textinput", "textarea", "search":
+		case "textinput", "textarea", "search", "richeditor":
 			role = screen.RoleInput
 		case "text", "span":
 			role = screen.RoleText
@@ -114,6 +121,9 @@ func parseLayout(raw []byte, focus string) (*screen.Screen, error) {
 		}
 	}
 	walk(main, "")
+	if areas != nil {
+		*areas = detectOCRAreas(main, s, focus)
+	}
 	return s, nil
 }
 
