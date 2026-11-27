@@ -3,9 +3,11 @@ package harmony
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -59,4 +61,34 @@ func TestHDCProcess(t *testing.T) {
 		os.Exit(2)
 	}
 	os.Exit(0)
+}
+
+func TestHDCServerProbe(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OHOS_HDC_SERVER_PORT", strconv.Itoa(ln.Addr().(*net.TCPAddr).Port))
+	if !hdcServerRunning(context.Background()) {
+		t.Fatal("running local server missed")
+	}
+	ln.Close()
+	if hdcServerRunning(context.Background()) {
+		t.Fatal("closed server reported running")
+	}
+	t.Setenv("OHOS_HDC_SERVER_PORT", "65536")
+	if hdcServerRunning(context.Background()) {
+		t.Fatal("invalid port accepted")
+	}
+}
+
+func TestOfficialSDKPaths(t *testing.T) {
+	paths := installedHDCPaths("darwin", "/Users/test", "", "")
+	want := "/Applications/DevEco-Studio.app/Contents/sdk/default/HarmonyOS/toolchains/hdc"
+	for _, p := range paths {
+		if filepath.ToSlash(p) == want {
+			return
+		}
+	}
+	t.Fatalf("SDK path missing: %v", paths)
 }

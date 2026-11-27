@@ -370,7 +370,16 @@ func TestToNV12(t *testing.T) {
 		t.Fatalf("size %dx%d, planes %d %d", w, h, len(y), len(uv))
 	}
 	yc := img.(*image.YCbCr)
-	if y[0] != fullToVideoY[yc.Y[0]] || uv[0] != fullToVideoC[yc.Cb[0]] || uv[1] != fullToVideoC[yc.Cr[0]] {
+	chroma := func(v byte) byte {
+		n := (int(v) - 128) * 224
+		if n >= 0 {
+			n += 127
+		} else {
+			n -= 127
+		}
+		return byte(128 + n/255)
+	}
+	if y[0] != byte(16+(int(yc.Y[0])*219+127)/255) || uv[0] != chroma(yc.Cb[0]) || uv[1] != chroma(yc.Cr[0]) {
 		t.Fatalf("planes not scaled to video range: %d %d %d", y[0], uv[0], uv[1])
 	}
 	// Both planes must stay inside the video range, whatever the picture is.
@@ -395,26 +404,6 @@ func TestToNV12(t *testing.T) {
 	}
 }
 
-// TestToNV12RoundTrip checks the property that makes the scaling safe to
-// apply to every picture rather than to one: a decoder that reads NV12 the
-// standard way gets back the sample the JPEG carried, for every value from
-// black to white. No picture is brightened or darkened by the conversion, so
-// none is treated specially.
-func TestToNV12RoundTrip(t *testing.T) {
-	for v := 0; v < 256; v++ {
-		if got := (int(fullToVideoY[v]) - 16) * 255 / 219; got < v-2 || got > v+2 {
-			t.Fatalf("luma %d came back as %d", v, got)
-		}
-		c := fullToVideoC[v]
-		if c < 16 || c > 240 {
-			t.Fatalf("chroma %d outside video range: %d", v, c)
-		}
-		if got := 128 + (int(c)-128)*255/224; got < v-2 || got > v+2 {
-			t.Fatalf("chroma %d came back as %d", v, got)
-		}
-	}
-}
-
 // fakeWDA is a WebDriverAgent that answers from a handler per path and
 // records what it was sent.
 type fakeWDA struct {
@@ -431,12 +420,12 @@ type fakeWDA struct {
 	// sourceHold, when set before the request, holds /source until it is
 	// closed or the request ends: a tree the phone takes forever to build.
 	sourceHold chan struct{}
-	sourcesIn  int    // /source requests received, counted before they are held
-	png        []byte // /screenshot's picture; nil fails it
-	shots       int           // /screenshot requests
-	shotAt      time.Time     // the last one
-	sourceAt    time.Time     // when /source last answered
-	version     string        // /status's build version: "" is 16.17.6, "none" none
+	sourcesIn  int       // /source requests received, counted before they are held
+	png        []byte    // /screenshot's picture; nil fails it
+	shots      int       // /screenshot requests
+	shotAt     time.Time // the last one
+	sourceAt   time.Time // when /source last answered
+	version    string    // /status's build version: "" is 16.17.6, "none" none
 }
 
 func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {

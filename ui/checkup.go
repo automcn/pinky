@@ -347,7 +347,7 @@ func (a *app) checkWords(d gateway.DeviceView, v gateway.CheckupView, ck driver.
 			}
 		case driver.CheckScreen:
 			text := locales.HarmonyMirrorReady()
-			if ck.Fix == "ffmpeg" {
+			if ck.Fix == "h264_encoder" {
 				text = locales.HarmonyMirrorMissing()
 			} else if ck.Status != driver.CheckPass {
 				return checkWords{title: checkTitle(ck.ID), text: locales.CheckScreenFail(), detail: true}

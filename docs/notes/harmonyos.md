@@ -2,14 +2,18 @@
 
 Native HarmonyOS exposes HDC USB (0xff/0x50/0x01), not Android ADB
 (0xff/0x42/0x01). The native provider discovers and opens these phones
-independently. Android-based Huawei phones keep the Android provider.
+independently. Android-based Huawei phones keep the Android provider. Native support is
+experimental. Discovery starts no HDC server unless macOS USB descriptors
+show an eligible phone or a server already listens on the local HDC port
+(default 8710, configurable through OHOS_HDC_SERVER_PORT); on Windows and
+Linux only the second case is available.
 
 ## Setup
 
 Install the official HarmonyOS/OpenHarmony SDK's host toolchains. Pinky
 finds hdc through PINKY_HDC, PATH, an app's Contents/Helpers, HDC_SDK_PATH,
 HDC_HOME, OHOS_SDK_HOME, or HOS_SDK_HOME. Keep the matching libusb_shared
-library next to it. Pinky downloads nothing and never restarts a shared
+library next to it. It also checks typical DevEco Studio and Command Line Tools SDK directories, as documented by Huawei. Pinky downloads nothing and never restarts a shared
 HDC server. macOS also discovers the USB interface without an SDK.
 
 Enable USB debugging and trust the computer if asked. The initial listing
@@ -37,17 +41,16 @@ additive Info.SetupCheck field. Existing drivers keep their default.
   large PNG transfer cost on busy home screens; base64 avoids HDC shell
   control-byte conversion. Temporary device files use unique
   names and are removed after reads, including failed reads.
-- Show a screenshot-based H.264 live preview at up to 2 fps through the
-  existing frame encoder. The host needs ffmpeg with libx264, found through
-  PINKY_FFMPEG, PATH, or standard Homebrew locations. The shared video API
-  adds an explicit-encoder-path FrameStream variant; old callers retain
-  their behavior.
+- Show a screenshot-based H.264 live preview at up to 2 fps with Pinky's
+  native H.264 encoder (VideoToolbox on macOS, the existing bundled
+  encoder path on Windows). Linux has no native encoder yet; screenshots
+  and tree-based control remain available. No external ffmpeg command is
+  required.
 
 The mirror batches each pair of lock/window guards and captures/transports
-JPEGs in one shell session with trap-based cleanup. It reuses its initial
-capture and feeds a duplicate picture to release each H.264 access unit
-without waiting for the next screenshot. A blocked-next-capture regression
-test covers this latency. Normal FrameStream callers are unchanged.
+JPEGs in one shell session with trap-based cleanup. It encodes each image
+without waiting for another capture.
+
 Input cancels an in-flight optional preview capture, then performs its own
 fresh lock check. Preview captures use at most 1600 pixels on the long side;
 the host restores the native coordinate space before encoding. Full-resolution
@@ -130,7 +133,7 @@ A separate local test executable can be built with
 `CGO_ENABLED=0 go build -tags e2e -o build/pinky-harmonyos-e2e ./cmd/pinky`.
 Use a separate PINKY_HOME, PINKY_PLATFORMS=harmonyos and PINKY_DEVICES set
 to the explicitly selected device ID; set PINKY_HDC to an installed
-official HDC tool and PINKY_FFMPEG to the local encoder. Do not replace
+official HDC tool. Do not replace
 the existing application or share its configuration while testing.
 
 ## Huawei nova 14 Pro acceptance, November 27, 2026
@@ -151,3 +154,24 @@ and the retained draft, tapped Send once, then observed the exact text in
 the chat history and the empty composer. The owner did not type, paste or
 tap on the phone. This run verifies local USB operation and the sender's
 chat history; remote transport and recipient-side delivery were not tested.
+
+
+## Review follow-up
+
+The bundled policy now includes native HarmonyOS finance and password
+vault bundle IDs, Settings, permission manager, messaging, phone, browser
+and app-store IDs. The IDs for the native banks and vault were checked
+against bundle metadata only, without opening those apps. No new system
+allow-list category was added; the existing finance/password deny and
+settings approval rules apply. The encoder conversion is shared with the
+iOS screenshot path. The older demo-only video.FrameStream extensions
+are removed.
+
+
+Local review follow-up verification: full Go build, vet and tests passed
+on the Apple silicon Mac, including the native H.264 first-frame test
+and the HarmonyOS race suite. USB device discovery passed on the nova
+14 Pro. The Calculator native-control rerun stopped when the foreground
+changed during OCR; the hardware mirror and approval/typing demonstration
+are therefore not yet accepted for this revision. No personal screen
+recording was retained. The installed Pinky application was not replaced.

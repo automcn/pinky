@@ -301,6 +301,7 @@ func TestMainAbilityRequiresPublicEntry(t *testing.T) {
 
 func TestNativeProviderOpensConnectedDevice(t *testing.T) {
 	p := NewProvider()
+	p.server = func(context.Context) bool { return true }
 	p.find = func() (string, error) { return "hdc", nil }
 	p.run = func(_ context.Context, _ string, args ...string) ([]byte, error) {
 		if args[0] == "list" {

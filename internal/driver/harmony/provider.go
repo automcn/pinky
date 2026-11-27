@@ -15,13 +15,14 @@ type Provider struct {
 	find    func() (string, error)
 	run     func(context.Context, string, ...string) ([]byte, error)
 	usb     func(context.Context) ([]string, error)
+	server  func(context.Context) bool
 	mu      sync.Mutex
 	facts   map[string]driver.Info
 	allowed func(string) bool
 }
 
 func NewProvider() *Provider {
-	return &Provider{find: findHDC, run: runHDC, usb: usbTargets, facts: map[string]driver.Info{}}
+	return &Provider{find: findHDC, run: runHDC, usb: usbTargets, server: hdcServerRunning, facts: map[string]driver.Info{}}
 }
 
 func (*Provider) Platform() driver.Platform { return driver.HarmonyOS }
@@ -57,10 +58,28 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 			info := baseInfo(id, "usb")
 			info.State, info.Setup = driver.StateNeedsSetup, "hdc"
 			info.SetupCheck = driver.CheckHost
-			info.Detail = "This native HarmonyOS phone needs the HarmonyOS SDK's hdc tool. Set PINKY_HDC to its executable; Android ADB and Pinky Companion do not apply."
+			info.Detail = "Experimental HarmonyOS support needs hdc from DevEco Studio or the official Command Line Tools. Restart Pinky after installing them; Android ADB does not apply."
 			infos = append(infos, info)
 		}
 		return infos, nil
+	}
+	// Listing targets starts HDC if it is not running. Do not start a
+	// server for users who have no native HarmonyOS phone connected.
+	if !p.server(ctx) {
+		ids, err := p.usb(ctx)
+		if err != nil {
+			return nil, err
+		}
+		found := false
+		for _, id := range ids {
+			if p.permits(id) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, nil
+		}
 	}
 	out, err := p.run(ctx, path, "list", "targets", "-v")
 	if err != nil {

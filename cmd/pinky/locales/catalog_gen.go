@@ -35789,14 +35789,14 @@ func (msgs Messages) HarmonyBackendMissing() string {
 	return Catalog.Format(msgs.locale, "harmonyBackendMissing", nil)
 }
 
-// HarmonyGuideDetail says "This phone runs native HarmonyOS and connects through HDC. Android ADB settings and Pinky Companion do not apply."
+// HarmonyGuideDetail says "Experimental native HarmonyOS support, tested on Huawei nova 14 Pro (reported OpenHarmony 7.0.0.111). Connect through…"
 // in the language the app shows.
 //
 // Add phone, after an HDC-only HarmonyOS phone is found: replace Android
 // setup steps with connection diagnostics.
 func HarmonyGuideDetail() string { return In(i18n.Locale()).HarmonyGuideDetail() }
 
-// HarmonyGuideDetail says "This phone runs native HarmonyOS and connects through HDC. Android ADB settings and Pinky Companion do not apply."
+// HarmonyGuideDetail says "Experimental native HarmonyOS support, tested on Huawei nova 14 Pro (reported OpenHarmony 7.0.0.111). Connect through…"
 // in the language of msgs.
 //
 // Add phone, after an HDC-only HarmonyOS phone is found: replace Android
@@ -35837,14 +35837,14 @@ func (msgs Messages) HarmonyGuideTitle() string {
 	return Catalog.Format(msgs.locale, "harmonyGuideTitle", nil)
 }
 
-// HarmonyHDCMissing says "This native HarmonyOS phone needs the HarmonyOS SDK's hdc tool. Set PINKY_HDC to its executable, then restart Pinky. …"
+// HarmonyHDCMissing says "Install DevEco Studio or the official HarmonyOS Command Line Tools, then restart Pinky. For a custom installation, se…"
 // in the language the app shows.
 //
 // Setup instructions when macOS sees an HDC USB interface but hdc is not
 // installed.
 func HarmonyHDCMissing() string { return In(i18n.Locale()).HarmonyHDCMissing() }
 
-// HarmonyHDCMissing says "This native HarmonyOS phone needs the HarmonyOS SDK's hdc tool. Set PINKY_HDC to its executable, then restart Pinky. …"
+// HarmonyHDCMissing says "Install DevEco Studio or the official HarmonyOS Command Line Tools, then restart Pinky. For a custom installation, se…"
 // in the language of msgs.
 //
 // Setup instructions when macOS sees an HDC USB interface but hdc is not
@@ -35917,14 +35917,14 @@ func (msgs Messages) HarmonyMirrorReady() string {
 	return Catalog.Format(msgs.locale, "harmonyMirrorReady", nil)
 }
 
-// HarmonyMirrorMissing says "Screenshots are available. The live preview also needs the ffmpeg command on this computer."
+// HarmonyMirrorMissing says "Screenshots are available. Live preview needs Pinky’s host H.264 encoder (supported on macOS and Windows)."
 // in the language the app shows.
 //
 // Native HarmonyOS connection/control capability in Add phone and the
 // device checkup.
 func HarmonyMirrorMissing() string { return In(i18n.Locale()).HarmonyMirrorMissing() }
 
-// HarmonyMirrorMissing says "Screenshots are available. The live preview also needs the ffmpeg command on this computer."
+// HarmonyMirrorMissing says "Screenshots are available. Live preview needs Pinky’s host H.264 encoder (supported on macOS and Windows)."
 // in the language of msgs.
 //
 // Native HarmonyOS connection/control capability in Add phone and the

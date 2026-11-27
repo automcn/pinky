@@ -113,6 +113,12 @@ Pinky 会把 adb 的原话写进日志，「帮助 › 发送反馈…」会把�
 
 通过 Wi-Fi 配对需要 Android 11 或更高版本；Android 10 的手机要先插线，再用「改用 Wi-Fi 连接…」换成 Wi-Fi（[见下文](#手机)）。在 Android 16 及更早的版本上，手机离开所连的 Wi-Fi（哪怕只是切到同一网络的另一个接入点）或重启后，「无线调试」会自己关闭：请重新打开，或在「添加手机」中重新配对。
 
+#### 原生鸿蒙（实验性）
+
+macOS 可通过 HDC 发现原生鸿蒙手机。已在华为 nova 14 Pro（MIA-AL00，设备报告 OpenHarmony 7.0.0.111 / API 26）上通过 USB 测试。请安装 [DevEco Studio 或官方 Command Line Tools](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/hdc/)，Pinky 会查找常见 SDK 安装位置中的 hdc。请自行在手机开启 USB 调试、插线并授权这台电脑。Pinky 不会自动下载 hdc。自定义安装可从终端以指向 hdc 绝对路径的 PINKY_HDC 环境变量启动 Pinky，或在 macOS 应用启动环境中设置该变量后重启。请保留 hdc 同目录的配套 libusb_shared 库。
+
+支持前台界面读取、点击、滑动、启动应用、截图和 macOS 原生 H.264 预览（每秒最多两次新截图）；可在已核验焦点的 ArkUI 原生富文本编辑器中追加单行文字，不支持自动提交或覆盖输入。Windows 和 Linux 通过已运行的 HDC 服务发现设备，两平台真机操作及 TCP 连接尚未验证；Linux 暂无内置 H.264 编码器。不支持后台显示器、自动解锁和文件传输。兼容 Android 的华为手机仍走 Android 路线。详见[驱动说明](docs/notes/harmonyos.md)。
+
 #### iPhone
 
 Pinky 会自己准备好 iPhone，「添加手机 › iPhone」会一步步带你操作。

@@ -13098,7 +13098,7 @@
   "@harmonyBackendMissing": {
     "description": "A native HarmonyOS phone is connected through HDC, but this build cannot control it."
   },
-  "harmonyGuideDetail": "This phone runs native HarmonyOS and connects through HDC. Android ADB settings and Pinky Companion do not apply.",
+  "harmonyGuideDetail": "Experimental native HarmonyOS support, tested on Huawei nova 14 Pro (reported OpenHarmony 7.0.0.111). Connect through HDC; Android ADB settings and Pinky on Android do not apply.",
   "@harmonyGuideDetail": {
     "description": "Add phone, after an HDC-only HarmonyOS phone is found: replace Android setup steps with connection diagnostics."
   },
@@ -13110,7 +13110,7 @@
   "@harmonyGuideTitle": {
     "description": "Add phone title when a native HarmonyOS HDC device is detected, replacing the Android-only setup title."
   },
-  "harmonyHDCMissing": "This native HarmonyOS phone needs the HarmonyOS SDK's hdc tool. Set PINKY_HDC to its executable, then restart Pinky. Android ADB and Pinky Companion do not apply.",
+  "harmonyHDCMissing": "Install DevEco Studio or the official HarmonyOS Command Line Tools, then restart Pinky. For a custom installation, set PINKY_HDC to the hdc executable in Pinky’s launch environment. Android ADB does not apply.",
   "@harmonyHDCMissing": {
     "description": "Setup instructions when macOS sees an HDC USB interface but hdc is not installed."
   },
@@ -13130,7 +13130,7 @@
   "@harmonyMirrorReady": {
     "description": "Native HarmonyOS connection/control capability in Add phone and the device checkup."
   },
-  "harmonyMirrorMissing": "Screenshots are available. The live preview also needs the ffmpeg command on this computer.",
+  "harmonyMirrorMissing": "Screenshots are available. Live preview needs Pinky’s host H.264 encoder (supported on macOS and Windows).",
   "@harmonyMirrorMissing": {
     "description": "Native HarmonyOS connection/control capability in Add phone and the device checkup."
   }

@@ -33,6 +33,7 @@ func TestTargetsDoNotPretendHDCIsADB(t *testing.T) {
 
 func TestMissingHDCStillListsUSBPhone(t *testing.T) {
 	p := NewProvider()
+	p.server = func(context.Context) bool { return true }
 	p.find = func() (string, error) { return "", exec.ErrNotFound }
 	p.usb = func(context.Context) ([]string, error) { return []string{"test-phone"}, nil }
 	p.run = func(context.Context, string, ...string) ([]byte, error) {
@@ -50,6 +51,7 @@ func TestMissingHDCStillListsUSBPhone(t *testing.T) {
 
 func TestDiscoveryUsesOnlyTargetListing(t *testing.T) {
 	p := NewProvider()
+	p.server = func(context.Context) bool { return true }
 	p.find = func() (string, error) { return "/sdk/hdc", nil }
 	p.run = func(_ context.Context, path string, args ...string) ([]byte, error) {
 		if path != "/sdk/hdc" || !reflect.DeepEqual(args, []string{"list", "targets", "-v"}) {
@@ -71,6 +73,7 @@ func TestDiscoveryUsesOnlyTargetListing(t *testing.T) {
 
 func TestHDCFailureIsNotADevice(t *testing.T) {
 	p := NewProvider()
+	p.server = func(context.Context) bool { return true }
 	p.find = func() (string, error) { return "hdc", nil }
 	want := errors.New("server unavailable")
 	p.run = func(context.Context, string, ...string) ([]byte, error) { return nil, want }
@@ -81,6 +84,7 @@ func TestHDCFailureIsNotADevice(t *testing.T) {
 
 func TestLimitSkipsOtherPhonesBeforeReadingProperties(t *testing.T) {
 	p := NewProvider()
+	p.server = func(context.Context) bool { return true }
 	p.Limit(func(id string) bool { return id == "selected" })
 	p.find = func() (string, error) { return "/sdk/hdc", nil }
 	p.run = func(_ context.Context, _ string, args ...string) ([]byte, error) {
@@ -106,5 +110,38 @@ func TestLimitSkipsOtherPhonesBeforeReadingProperties(t *testing.T) {
 	infos, err = p.List(context.Background())
 	if err != nil || len(infos) != 1 || infos[0].ID != "selected" {
 		t.Fatalf("USB List = %+v, %v", infos, err)
+	}
+}
+
+func TestQuietDiscovery(t *testing.T) {
+	p := NewProvider()
+	p.find = func() (string, error) { return "/sdk/hdc", nil }
+	p.server = func(context.Context) bool { return false }
+	p.usb = func(context.Context) ([]string, error) { return nil, nil }
+	calls := 0
+	p.run = func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		calls++
+		if !reflect.DeepEqual(args, []string{"list", "targets", "-v"}) {
+			t.Fatalf("unexpected command: %q", args)
+		}
+		return []byte("selected USB Unauthorized localhost"), nil
+	}
+	infos, err := p.List(context.Background())
+	if err != nil || len(infos) != 0 || calls != 0 {
+		t.Fatalf("idle discovery = %v, %v, calls=%d", infos, err, calls)
+	}
+	p.usb = func(context.Context) ([]string, error) { return []string{"selected"}, nil }
+	p.Limit(func(id string) bool { return id == "other" })
+	if _, err := p.List(context.Background()); err != nil || calls != 0 {
+		t.Fatalf("excluded USB phone started HDC: %v", err)
+	}
+	p.Limit(nil)
+	if infos, err := p.List(context.Background()); err != nil || len(infos) != 1 || calls != 1 {
+		t.Fatalf("USB discovery = %v, %v, calls=%d", infos, err, calls)
+	}
+	p.usb = func(context.Context) ([]string, error) { t.Fatal("unnecessary USB scan"); return nil, nil }
+	p.server = func(context.Context) bool { return true }
+	if infos, err := p.List(context.Background()); err != nil || len(infos) != 1 || calls != 2 {
+		t.Fatalf("running server discovery = %v, %v, calls=%d", infos, err, calls)
 	}
 }

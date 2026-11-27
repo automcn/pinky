@@ -7,10 +7,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -44,24 +46,80 @@ func findHDC() (string, error) {
 			}
 		}
 	}
-	return "", exec.ErrNotFound
-}
-
-func findFFmpeg() (string, error) {
-	if path := os.Getenv("PINKY_FFMPEG"); path != "" {
-		return exec.LookPath(path)
-	}
-	if path, err := exec.LookPath("ffmpeg"); err == nil {
-		return path, nil
-	}
-	if runtime.GOOS == "darwin" {
-		for _, candidate := range []string{"/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"} {
-			if path, err := exec.LookPath(candidate); err == nil {
-				return path, nil
-			}
+	home, _ := os.UserHomeDir()
+	for _, candidate := range installedHDCPaths(runtime.GOOS, home, os.Getenv("LOCALAPPDATA"), os.Getenv("ProgramFiles")) {
+		if path, err := exec.LookPath(candidate); err == nil {
+			return path, nil
 		}
 	}
 	return "", exec.ErrNotFound
+}
+
+// installedHDCPaths covers the official SDK layout and typical installation
+// roots without scanning arbitrary directories or executing a login shell.
+func installedHDCPaths(platform, home, localAppData, programFiles string) []string {
+	var roots []string
+	if home != "" {
+		roots = append(roots, filepath.Join(home, "command-line-tools"),
+			filepath.Join(home, "Huawei", "DevEcoStudio"))
+	}
+	name := "hdc"
+	switch platform {
+	case "darwin":
+		applicationRoots := []string{"/Applications"}
+		if home != "" {
+			applicationRoots = append(applicationRoots, filepath.Join(home, "Applications"))
+		}
+		for _, root := range applicationRoots {
+			for _, app := range []string{"DevEco-Studio.app", "DevEco Studio.app", "DevEco Studio Next.app"} {
+				roots = append(roots, filepath.Join(root, app, "Contents"))
+			}
+		}
+		if home != "" {
+			roots = append(roots, filepath.Join(home, "Library", "Huawei", "DevEcoStudio"))
+		}
+	case "windows":
+		name = "hdc.exe"
+		for _, base := range []string{localAppData, programFiles} {
+			if base != "" {
+				roots = append(roots, filepath.Join(base, "Huawei", "DevEcoStudio"),
+					filepath.Join(base, "Huawei", "DevEco Studio"),
+					filepath.Join(base, "Huawei", "command-line-tools"))
+			}
+		}
+	case "linux":
+		roots = append(roots, "/opt/DevEco-Studio", "/opt/command-line-tools")
+		if home != "" {
+			roots = append(roots, filepath.Join(home, "DevEco-Studio"))
+		}
+	}
+	var paths []string
+	for _, root := range roots {
+		for _, sdk := range []string{"HarmonyOS", "openharmony"} {
+			paths = append(paths, filepath.Join(root, "sdk", "default", sdk, "toolchains", name))
+		}
+	}
+	return paths
+}
+
+// Probe only the local HDC server. Connecting and closing a socket does not
+// start a server or issue a command to a phone.
+func hdcServerRunning(ctx context.Context) bool {
+	port := os.Getenv("OHOS_HDC_SERVER_PORT")
+	if port == "" {
+		port = "8710"
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 {
+		return false
+	}
+	d := net.Dialer{Timeout: 150 * time.Millisecond}
+	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(n)))
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 // runHDC bounds commands even when a discovery caller has no deadline. It
