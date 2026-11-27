@@ -2772,14 +2772,24 @@ func (g *Gateway) settle(ctx context.Context, d *device, limit time.Duration) bo
 	if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 		return false
 	}
+	readStart := time.Now()
 	prev, err := g.observe(ctx, d, false)
 	if err != nil {
 		return false
 	}
+	readTime := time.Since(readStart)
+	deadline, _ := ctx.Deadline()
 	for ctx.Err() == nil {
 		if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 			return false
 		}
+		// Avoid interrupting a slow device dump just before the mandatory
+		// result read. Keep the full wait if another sample is unlikely to fit.
+		if time.Until(deadline) < readTime {
+			<-ctx.Done()
+			return false
+		}
+		readStart = time.Now()
 		cur, err := g.observe(ctx, d, false)
 		if err != nil {
 			return false
@@ -2787,6 +2797,7 @@ func (g *Gateway) settle(ctx context.Context, d *device, limit time.Duration) bo
 		if body(cur) == body(prev) {
 			return true
 		}
+		readTime = time.Since(readStart)
 		prev = cur
 	}
 	return false

@@ -77,6 +77,8 @@ func (d *Device) locked(ctx context.Context) (bool, error) {
 }
 
 func (d *Device) Locked(ctx context.Context) (bool, error) {
+	done := d.preferInput()
+	defer done()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.locked(ctx)

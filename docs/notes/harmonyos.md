@@ -246,3 +246,20 @@ phase. Driver cancellation and cleanup can add overhead on hardware.
 Run `go test ./internal/gateway -run TestPollingSettleBoundsSlowLayoutRead`
 and `go test ./internal/driver/harmony -run TestObserveStructuredReadUsesThreeCommands`.
 End-to-end measurements on the new build are pending a free device.
+
+### Candidate device check
+
+With 6d6e819b serving the desktop socket, ordinary MCP observations of the
+same chat took 2.42, 2.11 and 1.89 seconds. One input took 10.37 seconds.
+The send returned uncertain after 22.08 seconds; a separate 2.11-second
+observation verified a single outgoing bubble. These are elapsed tool
+times, excluding model think time, lease acquisition and peer response.
+The earlier comparable input samples were 26.50 and 32.92 seconds, and
+the earlier verified send took 26.54 seconds. One send is insufficient
+to establish a tail-latency improvement.
+
+For the follow-up build the lock probe preempts optional mirror capture
+and fallback settling avoids launching another layout read when its last
+read duration exceeds the remaining budget. It still waits until the
+deadline and the action still needs its final full observation. The
+follow-up build was not started on the occupied phone.
