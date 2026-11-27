@@ -503,6 +503,7 @@ func personAllowed(v policy.Verdict) bool {
 
 // act is the pipeline for one action on a lease that is already acquired.
 func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
+	entry := time.Now()
 	if res := g.gate(l, c.ApprovalID, true); res != nil {
 		return res
 	}
@@ -539,7 +540,7 @@ func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
 		}
 	}
 	readAt := time.Now()
-	cur, err := g.startScreen(ctx, l, c)
+	cur, err := g.startScreen(ctx, l, c, a)
 	if err != nil {
 		if res := g.homeUnread(ctx, l, c, a, err); res != nil {
 			d.act.Unlock()
@@ -574,6 +575,23 @@ func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
 			return g.attachScreen(l, statusResult(StatusStale, "%s", switchedStale(from, to)), cur)
 		}
 	}
+	readDone := time.Now()
+	// The rules receive OCR only near the touch. Resolve refs and evaluate
+	// the rest of the screen against the same native tree as before.
+	var withOCR, tree *screen.Screen
+	pixelTime := cur.FullOCRTime
+	if pixelTime > 0 {
+		withOCR = cur
+		structured := *cur
+		structured.Elements = make([]screen.Element, 0, len(cur.Elements))
+		for _, e := range cur.Elements {
+			if e.Source != screen.SourceOCR {
+				structured.Elements = append(structured.Elements, e)
+			}
+		}
+		cur = &structured
+		tree = cur
+	}
 	p, res := g.prepare(ctx, l, a, cur)
 	if res != nil && p.unplaced {
 		// The element is there but has no position in this read, as happens
@@ -588,7 +606,12 @@ func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
 		g.recordRefusal(l, c, a, p, res)
 		return res
 	}
-	g.ocrForVerdict(ctx, d, p, cur)
+	ocrAt := time.Now()
+	if tree != cur {
+		withOCR = nil // a retry replaced the screen used for target placement
+	}
+	g.ocrForVerdict(ctx, d, p, cur, withOCR)
+	policyAt := time.Now()
 	v := g.evaluate(p, cur)
 	v, _ = g.unblockAsk(l, p, v)
 	v = g.settingsVerdict(l, a, p, v)
@@ -616,8 +639,14 @@ func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
 	}
 	p.exempted = v.Exempted
 	p.settleFull = personAllowed(v)
+	executeAt := time.Now()
 	res = g.execute(ctx, l, c, a, p, cur, -1)
 	d.act.Unlock()
+	if a.Tool == "tap" {
+		g.log.Info("tap phases", "entry_to_read", readAt.Sub(entry), "screen_read", readDone.Sub(readAt)-pixelTime,
+			"prepare", ocrAt.Sub(readDone), "policy_ocr", policyAt.Sub(ocrAt)+pixelTime, "ocr_in_screen_read", withOCR != nil, "rules", executeAt.Sub(policyAt),
+			"execute", time.Since(executeAt), "total", time.Since(entry))
+	}
 	return exemptedNote(res, v, p)
 }
 
@@ -625,13 +654,28 @@ func (g *Gateway) act(ctx context.Context, l *lease, c Call, a Action) *Result {
 // may start from the read that ended the step before, if that settled less
 // than reuseAge ago: the steps run back to back, and a read costs seconds
 // on some phones.
-func (g *Gateway) startScreen(ctx context.Context, l *lease, c Call) (*screen.Screen, error) {
+func (g *Gateway) startScreen(ctx context.Context, l *lease, c Call, a Action) (*screen.Screen, error) {
 	if c.reuse {
 		g.mu.Lock()
 		after, at := l.after, l.afterAt
 		g.mu.Unlock()
-		if after != nil && time.Since(at) < reuseAge {
+		if after != nil && after.FullOCRTime == 0 && time.Since(at) < reuseAge {
 			return after, nil
+		}
+	}
+	// An unnamed ref usually needs OCR for the verdict. Ask for both in
+	// one fresh Harmony observation; never reuse pixels or a previous
+	// layout. A moved target still gets resolved on the resulting tree.
+	if a.Tool == "tap" && a.Ref > 0 {
+		g.mu.Lock()
+		prev, platform := l.baseline, l.dev.info.Platform
+		g.mu.Unlock()
+		if platform == driver.HarmonyOS && prev != nil && prev.App.ID != "" {
+			if e, ok := prev.Find(a.Ref); ok && vagueAt(prev, &e) && g.readsText(l.dev) {
+				if s, err := g.observeOCRInApp(ctx, l.dev, ocrAll, prev.App.ID); err == nil {
+					return s, nil
+				}
+			}
 		}
 	}
 	return g.observe(ctx, l.dev, false)
@@ -789,12 +833,12 @@ func containsAny(r screen.Rect, pts []screen.Point) bool {
 // ocrForVerdict collects into p.ocr the text that only OCR reads under or
 // next to the finger of a tap or swipe: on web views and canvas apps
 // "还款" or "Pay" may be nowhere in the element tree. The read an action
-// starts from has no OCR (it would slow every action), so on phones whose
-// driver reads text (readsText) it reads again with all the OCR text, but
+// starts from normally has no OCR. Reuse the full pass from this same
+// observation when available, otherwise request one (readsText), but
 // only where the tree says little about the point: no element there, an
 // unlabelled one, or a large one such as a web view. Without a second read
 // the action is checked as before.
-func (g *Gateway) ocrForVerdict(ctx context.Context, d *device, p *prep, cur *screen.Screen) {
+func (g *Gateway) ocrForVerdict(ctx context.Context, d *device, p *prep, cur, withOCR *screen.Screen) {
 	pts := p.fingers()
 	if len(pts) == 0 || cur == nil {
 		return
@@ -804,11 +848,14 @@ func (g *Gateway) ocrForVerdict(ctx context.Context, d *device, p *prep, cur *sc
 		if !vagueAt(cur, p.target) || !g.readsText(d) {
 			return
 		}
-		o, err := g.observeOCR(ctx, d, ocrAll)
-		if err != nil {
-			return
+		src = withOCR
+		if src == nil {
+			o, err := g.observeOCR(ctx, d, ocrAll)
+			if err != nil {
+				return
+			}
+			src = o
 		}
-		src = o
 	}
 	for _, e := range src.Elements {
 		if e.Source == screen.SourceOCR && e.Label != "" && !ocrInStatusBar(src, e) && containsAny(ocrReach(e.Bounds), pts) {
@@ -2437,6 +2484,10 @@ func (g *Gateway) observe(ctx context.Context, d *device, ocr bool) (*screen.Scr
 
 // observeOCR is observe with the kind of OCR the read asks for.
 func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*screen.Screen, error) {
+	return g.observeOCRInApp(ctx, d, mode, "")
+}
+
+func (g *Gateway) observeOCRInApp(ctx context.Context, d *device, mode readOCR, expectedApp string) (*screen.Screen, error) {
 	g.mu.Lock()
 	dev, onBG := g.screenOfLocked(d)
 	video := d.video
@@ -2467,7 +2518,9 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	// Asked on every read: an iPhone whose remoteAXService fails, or one
 	// below iOS 27 without the helper, takes a picture to place the tree's
 	// elements, OCR or not.
-	opt.MayCapture = func(s *screen.Screen) bool { return g.mayCapture(d, s) }
+	opt.MayCapture = func(s *screen.Screen) bool {
+		return (expectedApp == "" || (s != nil && s.App.ID == expectedApp)) && g.mayCapture(d, s)
+	}
 	if opt.OCR {
 		// A picture from the live video, for drivers whose screenshots are
 		// slow (an iPhone over Wi-Fi) or missing (an Android background
@@ -2492,7 +2545,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 		g.mu.Unlock()
 		if left {
 			g.wake(ctx, d)
-			return g.observeOCR(ctx, d, mode)
+			return g.observeOCRInApp(ctx, d, mode, expectedApp)
 		}
 	}
 	if err != nil && byBudget && ctx.Err() == context.DeadlineExceeded {

@@ -472,15 +472,20 @@ func (s *Server) addTools(srv *sdk.Server, remote bool) {
 		})
 
 	sdk.AddTool(srv, &sdk.Tool{Name: "phone_tap", Title: "Tap",
-		Description: "Tap an element by ref, or a point by x and y. Waits for the screen to settle and returns what changed. " +
+		Description: "Tap an element by ref, or a point by x and y. When a button and its visible text have separate refs, prefer the text ref inside the button. Waits for the screen to settle and returns what changed. " +
 			"Taps the person's rules ask about wait for their approval (payments by default; they may also choose sends, orders, deletions and other commits): up to 45 s, then approval_pending with an approval_id to repeat the call with.",
 		InputSchema: schema[tapIn](func(p map[string]*jsonschema.Schema) { nonNull(p, "x", "y"); patchSettle(p) }), Annotations: acting},
 		func(ctx context.Context, req *sdk.CallToolRequest, in tapIn) (*sdk.CallToolResult, any, error) {
+			start := time.Now()
 			a := gateway.Action{Tool: "tap", Ref: in.Ref, LongPress: in.LongPress, Settle: settleArg(in.SettleMS)}
 			if res := pointArg(in.X, in.Y, &a.Point); res != nil {
 				return res, nil, nil
 			}
-			return render(s.session(req, remote).Act(ctx, in.call(ctx, req), a)), nil, nil
+			result := render(s.session(req, remote).Act(ctx, in.call(ctx, req), a))
+			// Clients can subtract this from their monotonic round trip
+			// without synchronizing clocks with the desktop.
+			result.Meta = sdk.Meta{"pinky.dev/handler_us": time.Since(start).Microseconds()}
+			return result, nil, nil
 		})
 
 	sdk.AddTool(srv, &sdk.Tool{Name: "phone_type", Title: "Type text",

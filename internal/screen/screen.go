@@ -241,6 +241,9 @@ type Screen struct {
 	// what OCR read from a picture, if anything; the app and lock state
 	// are still known when the phone said them.
 	TreeTooSlow bool
+	// FullOCRTime measures the verified pixel pass after the initial native tree,
+	// including screenshot, recognition and layout recheck. Zero means unavailable.
+	FullOCRTime time.Duration `json:"-"`
 }
 
 // Find returns the element with the given ref.

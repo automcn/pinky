@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/DIYgod/pinky/internal/demo"
 	"github.com/DIYgod/pinky/internal/driver"
@@ -341,5 +342,68 @@ func TestAllowedBlockedAppReadByOCR(t *testing.T) {
 	}
 	if n := dev.count(dev.captured, wallet); n != before {
 		t.Fatalf("captured in a task that did not allow it: %d", n-before)
+	}
+}
+
+// A native row with an unnamed ref still needs all pixel evidence before
+// it is tapped. The combined read can return zero extra OCR lines.
+type harmonyRowDev struct {
+	*readerDev
+}
+
+func (d *harmonyRowDev) Observe(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, error) {
+	s, err := d.readerDev.Observe(ctx, opt)
+	if err != nil {
+		return nil, err
+	}
+	s.Elements = append(s.Elements, screen.Element{Source: screen.SourceTree, Role: screen.RoleButton,
+		ID: "row", Bounds: screen.Rect{X: 100, Y: 1200, W: 600, H: 80}})
+	if opt.OCRAll && opt.MayCapture(s) {
+		s.FullOCRTime = time.Microsecond
+	}
+	return s, nil
+}
+
+func TestHarmonyTapCollectsPolicyOCRInFirstRead(t *testing.T) {
+	for _, pay := range []bool{false, true} {
+		base := demo.NewDevice("pixel", "Phone", driver.HarmonyOS)
+		base.Show("settings")
+		dev := &harmonyRowDev{&readerDev{Device: base, reads: true}}
+		g := newDevGateway(t, base, dev)
+		s, first := connect(t, g, "Open row")
+		var ref int
+		for _, e := range first.Screen.Elements {
+			if e.ID == "row" {
+				ref = e.Ref
+			}
+		}
+		if ref == 0 {
+			t.Fatal("missing row")
+		}
+		if pay {
+			dev.text("Pay ¥5", screen.Rect{X: 200, Y: 1200, W: 400, H: 80})
+			go func() { n := waitNeed(t, g); g.Decide(n.ID, Deny, "") }()
+		}
+		dev.mu.Lock()
+		dev.opts = nil
+		dev.mu.Unlock()
+		res := s.Act(context.Background(), Call{}, Action{Tool: "tap", Ref: ref})
+		if pay {
+			mustStatus(t, res, StatusDenied)
+			if len(base.Inputs()) != 0 {
+				t.Fatal("payment tap was delivered")
+			}
+		} else {
+			mustStatus(t, res, StatusSettled)
+		}
+		if dev.allReads() != 1 {
+			t.Fatalf("full OCR reads %d", dev.allReads())
+		}
+		dev.mu.Lock()
+		firstRead := dev.opts[0]
+		dev.mu.Unlock()
+		if !firstRead.OCRAll || firstRead.MayCapture(&screen.Screen{App: screen.App{ID: "other"}}) {
+			t.Fatal("expected app-bound combined observation")
+		}
 	}
 }

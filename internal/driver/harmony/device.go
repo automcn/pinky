@@ -249,6 +249,7 @@ func (d *Device) Observe(ctx context.Context, opt driver.ObserveOptions) (*scree
 	if len(regions) == 0 || ocr.Supported() != nil || (opt.MayCapture != nil && !opt.MayCapture(s)) {
 		return s, nil
 	}
+	pixelStart := time.Now()
 	img, err := d.captureForWindow(ctx, image.Point{}, focus)
 	if err != nil {
 		return nil, err
@@ -282,6 +283,9 @@ func (d *Device) Observe(ctx context.Context, opt driver.ObserveOptions) (*scree
 		return after, nil
 	}
 	after.Elements = append(after.Elements, ocr.Extras(after.Elements, lines, after.Width, after.Height)...)
+	if opt.OCRAll {
+		after.FullOCRTime = time.Since(pixelStart)
+	}
 	return after, nil
 }
 

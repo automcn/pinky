@@ -69,6 +69,7 @@ func main() {
 		start := time.Now()
 		cctx, cancel := context.WithTimeout(context.Background(), *timeout)
 		res, err := cs.CallTool(cctx, &sdk.CallToolParams{Name: tool, Arguments: params})
+		elapsed := time.Since(start)
 		cancel()
 		if err != nil {
 			fail("%s: %v", tool, err)
@@ -82,9 +83,13 @@ func main() {
 				fmt.Fprintf(&b, "[image %s, %d bytes]\n", c.MIMEType, len(c.Data))
 			}
 		}
+		if us, ok := res.Meta["pinky.dev/handler_us"].(float64); ok {
+			handler := time.Duration(us) * time.Microsecond
+			fmt.Printf("handler=%v roundtrip_outside_handler=%v\n", handler, elapsed-handler)
+		}
 		text := b.String()
 		learn(known, text)
-		fmt.Printf("=== %s %s (%v, error=%v)\n%s\n", tool, args[i+1], time.Since(start).Round(time.Millisecond), res.IsError, strings.TrimRight(text, "\n"))
+		fmt.Printf("=== %s %s (%v, error=%v)\n%s\n", tool, args[i+1], elapsed.Round(time.Millisecond), res.IsError, strings.TrimRight(text, "\n"))
 	}
 }
 

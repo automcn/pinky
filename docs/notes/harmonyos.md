@@ -283,3 +283,29 @@ screen as stable for reuse by another action. Three ordinary replies took
 (the last used the final bounded probe). The preceding build took 13.68,
 13.32 and 13.10 seconds on the same phone. These are tool round trips,
 not measurements of network delivery or peer receipt.
+
+### Tap preflight
+
+Three earlier Soul sends averaged 10.40 s round trip and 2.59 s inside
+the recorded action. Each targeted an unnamed button with a separate
+native Send text node at its center. The earlier calls had no preflight
+trace. To reproduce the mechanism without sending anything, tap the
+unnamed Storage row or its visible text in Settings. Both open the same
+page. Times in seconds, measured with a read-only task on the same phone:
+
+| Build and ref | Native screen read | Policy OCR | Rule evaluation | Client round trip |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline, row | 2.122 | 6.745 | 0.000024 | 14.529 |
+| Combined observation, row (two samples) | 2.170 / 3.876 | 4.016 / 3.989 | <0.0002 | 11.577 / 13.487 |
+| Combined observation, text (two samples) | 1.847 / 4.058 | <0.000001 | <0.0001 | 7.191 / 9.687 |
+
+Policy OCR includes device capture, transfer, recognition and layout
+verification. It is not pure OCR model time. Each Settings navigation
+also spends about 5.3–5.7 s executing the tap and reading its result;
+that part is outside preflight and differs from a chat send.
+The desktop client round trip minus the measured gateway action ranged
+from 7 to 50 ms in these samples. Three no-input local MCP validation
+calls measured 0.375–0.888 ms outside the handler. For future taps
+scripts/mcpcall reports this difference using the handler duration in
+MCP response metadata. The gateway logs phase durations without labels,
+coordinates or message contents.
