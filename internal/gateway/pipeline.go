@@ -2043,8 +2043,25 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	if !p.settleFull {
 		limit = a.settleLimit(limit)
 	}
-	settled := g.settleAction(ctx, d, limit)
-	next, err := g.observe(ctx, d, true)
+	// Verify the effect on the first result read. A confirmed send does
+	// not certify global stability: keep the owed settle and do not
+	// cache this snapshot as a stable starting point for a batch.
+	var next *screen.Screen
+	confirmed := false
+	remaining := limit
+	if draft := soulSendDraft(cur, a, p); draft != "" && !p.settleFull && a.Settle == nil {
+		deadline := time.Now().Add(limit)
+		probeCtx, cancelProbe := context.WithDeadline(ctx, deadline)
+		next, err = g.observe(probeCtx, d, true)
+		cancelProbe()
+		remaining = max(0, time.Until(deadline))
+		confirmed = err == nil && soulSendConfirmed(cur, next, draft)
+	}
+	settled := false
+	if !confirmed {
+		settled = g.settleAction(ctx, d, remaining)
+		next, err = g.observe(ctx, d, true)
+	}
 	if err != nil {
 		res := statusResult(StatusUncertain, "The action was sent, but the screen could not be read afterwards (%v). Observe before anything else; do not repeat it blindly.", err)
 		if errors.Is(err, errOutOfTime) {
@@ -2066,7 +2083,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	}
 	// early: settle_ms ended the wait while the screen was still changing,
 	// so the read may come before the action's effect shows.
-	early := !settled && limit < g.opt.SettleMax
+	early := !confirmed && !settled && limit < g.opt.SettleMax
 	g.mu.Lock()
 	// An app the action opens late still counts as its doing for a while
 	// from this read (appswitch.go).
@@ -2089,7 +2106,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		l.after, l.afterAt = next, time.Now()
 	}
 	g.mu.Unlock()
-	if !settled {
+	if !confirmed && !settled {
 		res.Settle = "timeout"
 	}
 	if early {

@@ -274,3 +274,12 @@ holds that mutex throughout release to reproduce the original stall.
 The affected device release took 224.712 seconds end to end, including
 224.706 seconds in traffic cleanup. After the fix a read-only check on
 the same device released in 0.006 seconds end to end (one sample).
+
+For Soul send taps, verify the result on the first screen read, following
+agent-desktop's action/verification pattern. A cleared composer and a new
+matching outgoing bubble in the chat list suffice. This does not mark the
+screen as stable for reuse by another action. Three ordinary replies took
+10.36, 10.46 and 10.40 seconds from tap call to returned confirmation
+(the last used the final bounded probe). The preceding build took 13.68,
+13.32 and 13.10 seconds on the same phone. These are tool round trips,
+not measurements of network delivery or peer receipt.
