@@ -22,8 +22,8 @@ set -eu
 dir=${1:?usage: scripts/publish.sh <dir>}
 case $dir in /*) ;; *) dir=$(pwd)/$dir ;; esac
 cd "$(dirname "$0")/.."
-repo=${RELEASES_REPO:-DIYgod/pinky}
-tap=${TAP_REPO:-DIYgod/homebrew-tap}
+repo=${RELEASES_REPO:-automcn/pinky}
+tap=${TAP_REPO:-automcn/homebrew-tap}
 # brew's name of the tap: DIYgod/homebrew-tap is diygod/tap.
 tapname=$(printf '%s/%s' "${tap%%/*}" "${tap#*/homebrew-}" | tr '[:upper:]' '[:lower:]')
 
