@@ -71,12 +71,12 @@ func TestParse(t *testing.T) {
 	if _, ok := st.Device("100.101.9.9"); ok {
 		t.Fatal("found an address no device has")
 	}
-	// Android devices with an IPv4 address, online first, then by name.
+	// Android devices with a tailnet address, online first, then by name.
 	var names []string
 	for _, d := range st.AndroidPeers() {
 		names = append(names, d.Name)
 	}
-	if !slices.Equal(names, []string{"pixel-9", "Mi 10 Pro"}) {
+	if !slices.Equal(names, []string{"Galaxy Tab", "pixel-9", "Mi 10 Pro"}) {
 		t.Fatalf("android peers = %v", names)
 	}
 }
