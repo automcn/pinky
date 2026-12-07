@@ -413,3 +413,33 @@ func TestReadKnownHosts(t *testing.T) {
 		t.Errorf("readKnownHosts = %q, %v", got, err)
 	}
 }
+
+func TestReconnectStaleListedAddress(t *testing.T) {
+	f, p := newReconnectFake(t)
+	const newAddr = "192.168.2.51:42000"
+	f.set(func(f *fakeADB) {
+		f.known = []string{guidPixel}
+		f.services = []string{guidPixel + "\t_adb-tls-connect._tcp.\t192.168.1.42:41000"}
+		f.own = []string{guidPixel + "\t_adb-tls-connect._tcp\t" + newAddr}
+		f.connectOK = map[string]bool{newAddr: true}
+	})
+	away, connected := p.wifi.reconnect(context.Background(), nil)
+	_, calls := f.counts()
+	if away || !connected || !slices.Equal(calls, []string{guidPixel + connectSuffix, newAddr}) || p.net.pairedAddr(guidPixel) != newAddr {
+		t.Fatalf("away=%v connected=%v connects=%v kept=%q", away, connected, calls, p.net.pairedAddr(guidPixel))
+	}
+}
+
+func TestRenamedConnectService(t *testing.T) {
+	_, p := newReconnectFake(t)
+	name := guidPixel + " (2)"
+	serial := name + connectSuffix
+	services := []adb.MDNSService{{Instance: name, Type: adb.ServiceConnect, Addr: "192.0.2.1:40000"}}
+	if serviceAddr(services, guidPixel) != services[0].Addr || !pairedSerial(serial, guidPixel, "") {
+		t.Fatal("renamed connect service did not match its paired phone")
+	}
+	want := p.wifi.missing([]string{guidPixel, guidOther}, adb.ParseDevices(serial+" device transport_id:2"))
+	if !slices.Equal(want, []string{guidOther}) {
+		t.Fatalf("missing = %v", want)
+	}
+}

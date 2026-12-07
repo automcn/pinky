@@ -102,6 +102,24 @@ func (d Device) IPv4() netip.Addr {
 	return netip.Addr{}
 }
 
+// Address returns a tailnet address usable for a connection, preferring IPv4.
+func (d Device) Address() netip.Addr {
+	var ipv6 netip.Addr
+	for _, addr := range d.Addrs {
+		addr = addr.Unmap()
+		if !Contains(addr) {
+			continue
+		}
+		if addr.Is4() {
+			return addr
+		}
+		if !ipv6.IsValid() {
+			ipv6 = addr
+		}
+	}
+	return ipv6
+}
+
 // Relayed reports whether the traffic with the device goes through one of
 // Tailscale's relay servers rather than straight to it.
 func (d Device) Relayed() bool { return d.Active && d.Direct == "" }
@@ -134,7 +152,7 @@ func (s Status) Device(idOrAddr string) (Device, bool) {
 func (s Status) AndroidPeers() []Device {
 	var out []Device
 	for _, d := range s.Peers {
-		if d.Android() && d.IPv4().IsValid() {
+		if d.Android() && d.Address().IsValid() {
 			out = append(out, d)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -72,6 +73,9 @@ func (c *Client) TrackDevices(ctx context.Context, fn func([]DeviceEntry)) error
 	}
 }
 
+// DNS-SD instance names can contain spaces, including a collision suffix like " (2)".
+var wirelessSerialPrefix = regexp.MustCompile(`^[^\t]+?\.(?:_adb-tls-connect|_adb)\._tcp\.?[ \t]`)
+
 // ParseDevices parses the text of host:devices-l.
 func ParseDevices(text string) []DeviceEntry {
 	var out []DeviceEntry
@@ -84,6 +88,9 @@ func ParseDevices(text string) []DeviceEntry {
 		// The serial is separated from the rest by whitespace; the state may
 		// contain spaces ("no permissions (...)").
 		i := strings.IndexAny(line, " \t")
+		if end := wirelessSerialPrefix.FindStringIndex(line); end != nil {
+			i = end[1] - 1
+		}
 		if i < 0 {
 			out = append(out, DeviceEntry{Serial: line})
 			continue

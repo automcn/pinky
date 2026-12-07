@@ -830,3 +830,10 @@ That the phones had no card at all after the restart was the gateway's part ([ga
 Each fix was taken out and its test run again: 22 times in the driver and `adb`, 14 in the gateway, client and app, and every run failed. One passed at first: the once-per-run rule for an idle restart, because the test moved a zero time, which is no longer zero once moved. `TestReconnectOthersIdleServerCutOff` and the older `TestReconnectServerCutOffAgain` now move it only when it is set, and the first also checks that CheckHost speaks of Pinky's restart.
 
 Not seen: the real case on a Mac, which needs Pinky started next to another program's server that has no Local Network access.
+### Wireless transport names after rediscovery
+
+ADB may list a DNS-SD instance with a collision suffix such as
+`adb-example-suffix (2)._adb-tls-connect._tcp`. Both device enumeration
+and tracking must preserve the full transport name when reading its state.
+Run `go test ./internal/driver/android/adb -run TestParseRenamedWirelessTransport`
+to check offline and online snapshots without a phone.

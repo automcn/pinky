@@ -453,6 +453,16 @@ func TestParseDevices(t *testing.T) {
 	}
 }
 
+func TestParseRenamedWirelessTransport(t *testing.T) {
+	const serial = "adb-example-suffix (2)._adb-tls-connect._tcp"
+	for _, state := range []string{StateOffline, StateDevice} {
+		ds := ParseDevices(serial + " " + state + " model:X4000 transport_id:42")
+		if len(ds) != 1 || ds[0].Serial != serial || ds[0].State != state || !ds[0].Wireless() || ds[0].TransportID != "42" {
+			t.Fatalf("state %s: %+v", state, ds)
+		}
+	}
+}
+
 func TestTrackDevices(t *testing.T) {
 	_, c := newFakeServer(t)
 	var got [][]DeviceEntry

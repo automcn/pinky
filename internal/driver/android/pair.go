@@ -452,7 +452,13 @@ func pairedSerial(serial, guid, connected string) bool {
 	if connected != "" && serial == connected {
 		return true
 	}
-	return guid != "" && (serial == guid || strings.HasPrefix(serial, guid+"."))
+	if guid == "" {
+		return false
+	}
+	if name, ok := strings.CutSuffix(serial, connectSuffix); ok {
+		return instanceGUID(name) == guid
+	}
+	return serial == guid || strings.HasPrefix(serial, guid+".")
 }
 
 // connectAddr picks the paired phone's connect service: the one named
@@ -463,7 +469,7 @@ func connectAddr(svcs []adb.MDNSService, guid, host string) string {
 		if s.Type != adb.ServiceConnect {
 			continue
 		}
-		if guid != "" && s.Instance == guid {
+		if guid != "" && instanceGUID(s.Instance) == guid {
 			return s.Addr
 		}
 		if h, _, err := net.SplitHostPort(s.Addr); err == nil && h == host {

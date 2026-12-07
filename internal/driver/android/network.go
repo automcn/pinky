@@ -762,8 +762,9 @@ func (t *netLink) reconnect(ctx context.Context, phones []netPhone, entries []ad
 // its address may have another, which mDNS finds while its adb listens.
 func (t *netLink) lan(ctx context.Context, n netPhone, entries []adb.DeviceEntry) bool {
 	p := t.p
-	if c := p.conns(ctx, entries, n.ID); c.usb != "" {
-		if wifi, _, err := p.phoneAddrs(ctx, c.usb); err == nil && wifi.IsValid() && wifi.String() != n.LAN {
+	c := p.conns(ctx, entries, n.ID)
+	if c.usb != "" || c.local != "" {
+		if wifi, _, err := p.phoneAddrs(ctx, c.any()); err == nil && wifi.IsValid() && wifi.String() != n.LAN {
 			n = t.moved(n, wifi.String())
 			if serialInUse(entries, n.lanSerial()) {
 				return true
@@ -846,10 +847,11 @@ func (t *netLink) tail(ctx context.Context, n netPhone, st tailnet.Status, entri
 	if !ok {
 		d, ok = st.Device(n.Tailnet)
 	}
-	if ok && d.IPv4().IsValid() && d.IPv4().String() != n.Tailnet {
+	current, _ := netip.ParseAddr(n.Tailnet)
+	if addr := d.Address(); ok && addr.IsValid() && !d.Has(current) {
 		// Tailscale gave the phone a new address (it signed in again).
-		p.cfg.logf("android: %s's Tailscale address changed from %s to %s", n.ID, n.Tailnet, d.IPv4())
-		n.Tailnet = d.IPv4().String()
+		p.cfg.logf("android: %s's Tailscale address changed from %s to %s", n.ID, n.Tailnet, addr)
+		n.Tailnet = addr.String()
 		if err := p.net.update(n.ID, func(m *netPhone) {
 			if m.Tailnet != "" {
 				m.Tailnet = n.Tailnet
