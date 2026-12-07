@@ -227,10 +227,19 @@ func (f *fakeADB) handle(c net.Conn) {
 			reply("failed to connect to " + addr)
 			return
 		}
-		if guid, ok := strings.CutSuffix(addr, connectSuffix); ok && serviceAddr(adb.ParseMDNSServices(strings.Join(f.services, "\n")), guid) == "" {
-			// As the real server: a name is looked up in its discovery.
-			reply("failed to resolve host: '" + addr + "': nodename nor servname provided, or not known")
-			return
+		if name, ok := strings.CutSuffix(addr, connectSuffix); ok {
+			// The server resolves the advertised instance name verbatim.
+			found := false
+			for _, service := range adb.ParseMDNSServices(strings.Join(f.services, "\n")) {
+				if service.Type == adb.ServiceConnect && service.Instance == name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				reply("failed to resolve host: '" + addr + "': nodename nor servname provided, or not known")
+				return
+			}
 		}
 		if f.connectOK != nil && !f.connectOK[addr] {
 			reply("failed to connect to '" + addr + "': Connection refused")

@@ -2976,7 +2976,7 @@ func (g *Gateway) settleSince(ctx context.Context, d *device, limit time.Duratio
 		// result read. Keep the full wait if another sample is unlikely to fit.
 		if time.Until(deadline) < readTime {
 			<-ctx.Done()
-			return false
+			return driver.SettleTimeout
 		}
 		readStart = time.Now()
 		cur, err := g.observe(ctx, d, false)

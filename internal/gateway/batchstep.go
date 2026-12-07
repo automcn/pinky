@@ -356,7 +356,7 @@ func (g *Gateway) waitStep(ctx context.Context, l *lease, c Call, a Action) *Res
 	}
 	g.readyScreen(ctx, l)
 	if a.If.count() > 0 {
-		cur, err := g.startScreen(ctx, l, c)
+		cur, err := g.startScreen(ctx, l, c, a)
 		if err != nil {
 			return g.finish(l, g.readError(l, err))
 		}

@@ -443,3 +443,19 @@ func TestRenamedConnectService(t *testing.T) {
 		t.Fatalf("missing = %v", want)
 	}
 }
+
+func TestReconnectByRenamedInstance(t *testing.T) {
+	f, p := newReconnectFake(t)
+	name := guidPixel + " (2)"
+	f.set(func(f *fakeADB) {
+		f.known = []string{guidPixel}
+		f.services = []string{name + "\t_adb-tls-connect._tcp.\t192.0.2.1:41000"}
+	})
+	if away, connected := p.wifi.reconnect(context.Background(), entries(t, p)); away || !connected {
+		t.Fatalf("away=%v connected=%v", away, connected)
+	}
+	_, connects := f.counts()
+	if !slices.Equal(connects, []string{name + connectSuffix}) {
+		t.Fatalf("connect targets: %q", connects)
+	}
+}

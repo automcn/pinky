@@ -247,12 +247,13 @@ func (r *reconnector) reconnect(ctx context.Context, entries []adb.DeviceEntry) 
 	missed := map[string]bool{}
 	rest := want[:0]
 	for _, g := range want {
-		listedAddr := serviceAddr(listed, g)
+		service := connectService(listed, g)
+		listedAddr := service.Addr
 		if listedAddr == "" {
 			rest = append(rest, g)
 			continue
 		}
-		name := g + connectSuffix
+		name := service.Instance + connectSuffix
 		if r.holdBack(g, listedAddr) {
 			rest = append(rest, g)
 			continue
@@ -352,7 +353,8 @@ func (r *reconnector) setKeptAway(v bool) {
 // made before Pinky kept addresses.
 func (r *reconnector) keepNamed(guids, want []string, entries []adb.DeviceEntry, listed []adb.MDNSService) {
 	for _, e := range entries {
-		g, ok := strings.CutSuffix(e.Serial, connectSuffix)
+		name, ok := strings.CutSuffix(e.Serial, connectSuffix)
+		g := instanceGUID(name)
 		if !ok || e.State != adb.StateDevice || !slices.Contains(guids, g) || slices.Contains(want, g) {
 			continue
 		}
@@ -708,12 +710,16 @@ func instanceGUID(name string) string {
 
 // serviceAddr returns the address of a phone's connect service.
 func serviceAddr(svcs []adb.MDNSService, guid string) string {
+	return connectService(svcs, guid).Addr
+}
+
+func connectService(svcs []adb.MDNSService, guid string) adb.MDNSService {
 	for _, s := range svcs {
 		if s.Type == adb.ServiceConnect && instanceGUID(s.Instance) == guid {
-			return s.Addr
+			return s
 		}
 	}
-	return ""
+	return adb.MDNSService{}
 }
 
 // inUse reports whether a connection in this state is there or on its way.
