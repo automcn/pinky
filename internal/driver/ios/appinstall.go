@@ -51,7 +51,7 @@ const iphoneKitEnv = "PINKY_IPHONE_KIT"
 
 // iphoneKitURL is where a release's kit is; a var for tests.
 var iphoneKitURL = func(version string) string {
-	return "https://github.com/DIYgod/pinky/releases/download/v" + version + "/pinky-iphone-" + version + ".tar.gz"
+	return "https://github.com/automcn/pinky/releases/download/v" + version + "/pinky-iphone-" + version + ".tar.gz"
 }
 
 // iphoneKitMax bounds an unpacked kit; the core alone is some 35 MB.

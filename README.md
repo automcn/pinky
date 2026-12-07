@@ -113,6 +113,12 @@ Pinky writes adb's own words to its log, which **Help › Send Feedback…** att
 
 Pairing over Wi-Fi needs Android 11 or later; an Android 10 phone moves to Wi-Fi from the cable instead (**Use Wi-Fi instead…**, [below](#phones)). Up to Android 16, Wireless debugging turns itself off when the phone leaves the Wi-Fi network, even for another access point of it, or restarts: turn it on again, or pair again from **Add phone**.
 
+#### Native HarmonyOS (experimental)
+
+On macOS, native HarmonyOS phones can be discovered through HDC. Tested by USB on a Huawei nova 14 Pro (MIA-AL00, reported OpenHarmony 7.0.0.111 / API 26). Install [DevEco Studio or the official Command Line Tools](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/hdc/) for hdc; Pinky looks in the usual SDK locations. Enable USB debugging yourself, connect by cable, and authorize this computer on the phone. Pinky does not download hdc. For a custom installation, start Pinky from a terminal with PINKY_HDC set to the absolute executable path, or set it in the macOS app's launch environment before restarting Pinky. Keep the matching libusb_shared library beside hdc.
+
+Pinky supports focused screen reading, taps, swipes, app launch, screenshots and native H.264 preview on macOS (at most two fresh captures per second). Agents can append a single line in a verified focused ArkUI RichEditor, but cannot automatically submit or replace text. Windows and Linux can discover through an already-running HDC server; real-device operation on those systems and TCP connections are unverified. Linux has no built-in H.264 encoder yet. Background displays, automatic unlock and file transfer are not supported. Android-based Huawei phones keep the Android path. See [driver notes](docs/notes/harmonyos.md).
+
 #### iPhone
 
 Pinky prepares an iPhone itself; **Add phone › iPhone** walks you through it.

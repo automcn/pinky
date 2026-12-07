@@ -96,7 +96,6 @@ type captureState struct {
 	setupAt map[string][]string   // by phone: the setup listeners' addresses
 	problem map[string]string     // by phone: why nothing listens for it
 	failAt  map[string]string     // by phone: the address it could not listen at, for TrafficListenFailed
-	hidden  map[string]int        // by phone: requests left out while the person held it
 	blocked map[string][]string   // by phone: the hosts the person blocked
 	routes  map[string]liveRoute  // routes made in this run
 	pending []history.TrafficRoute
@@ -125,7 +124,6 @@ func (g *Gateway) initCapture() {
 	g.cap.setupAt = map[string][]string{}
 	g.cap.problem = map[string]string{}
 	g.cap.failAt = map[string]string{}
-	g.cap.hidden = map[string]int{}
 	g.cap.blocked = map[string][]string{}
 	g.cap.routes = map[string]liveRoute{}
 	g.cap.addrs = map[string]addrSeen{}
@@ -256,20 +254,16 @@ func (g *Gateway) recordTraffic(id string) bool {
 		return false
 	}
 	if d.quietWhy != 0 {
-		g.cap.mu.Lock()
-		g.cap.hidden[id]++
-		g.cap.mu.Unlock()
+		g.trafficHidden[id]++
 		return false
 	}
 	return true
 }
 
-// dropTraffic forgets what was captured of a phone. Callers may hold g.mu.
-func (g *Gateway) dropTraffic(id string) {
+// dropTrafficLocked forgets what was captured of a phone. Caller holds g.mu.
+func (g *Gateway) dropTrafficLocked(id string) {
 	g.cap.store.Drop(id)
-	g.cap.mu.Lock()
-	delete(g.cap.hidden, id)
-	g.cap.mu.Unlock()
+	delete(g.trafficHidden, id)
 }
 
 // captureWant is one phone the capture is for.

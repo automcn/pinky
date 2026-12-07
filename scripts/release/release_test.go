@@ -646,7 +646,7 @@ func TestManifestCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Notes != "- One." || m.LocalizedNotes != nil || !strings.HasPrefix(m.Assets["linux-amd64"].URL, "https://github.com/DIYgod/pinky/releases/download/v2026.1107.1/") {
+	if m.Notes != "- One." || m.LocalizedNotes != nil || !strings.HasPrefix(m.Assets["linux-amd64"].URL, "https://github.com/automcn/pinky/releases/download/v2026.1107.1/") {
 		t.Errorf("latest.json without a translation = %+v", m)
 	}
 	if page := PageNotes(m); page != "- One." {
@@ -669,7 +669,7 @@ func TestManifestCommand(t *testing.T) {
 		t.Errorf("the release page:\n%s", page)
 	}
 	cask, err := os.ReadFile(filepath.Join(dir, caskFile))
-	if err != nil || !strings.Contains(string(cask), `homepage "https://github.com/DIYgod/pinky"`) {
+	if err != nil || !strings.Contains(string(cask), `homepage "https://github.com/automcn/pinky"`) {
 		t.Errorf("%s = %s, %v", caskFile, cask, err)
 	}
 	sums, _ := os.ReadFile(filepath.Join(dir, checksumsName))

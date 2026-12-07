@@ -361,7 +361,7 @@ func TestAsksListsEveryRule(t *testing.T) {
 
 func TestThirdPartyLaunchersAreSystem(t *testing.T) {
 	e := Default()
-	for _, id := range []string{"app.lawnchair.play", "app.lawnchair", "com.teslacoilsw.launcher", "com.apple.springboard"} {
+	for _, id := range []string{"app.lawnchair.play", "app.lawnchair", "com.teslacoilsw.launcher", "com.apple.springboard", "com.ohos.sceneboard"} {
 		if !e.IsSystem(screen.App{ID: id}) {
 			t.Errorf("%s is not a system app", id)
 		}
@@ -588,5 +588,24 @@ func TestAppCloneIDs(t *testing.T) {
 		if got := clonePackage(id); got != want {
 			t.Errorf("clonePackage(%q) = %q; want %q", id, got, want)
 		}
+	}
+}
+
+func TestHarmonyNativeAppCategories(t *testing.T) {
+	e := Default()
+	for _, id := range []string{"com.alipay.mobile.client", "com.unionpay.hmos.wallet", "com.huawei.hmos.wallet", "com.huawei.hmos.walletservice", "com.bankabc.openharmonyapp.release", "com.boc.bocsoft.mbs.personal", "com.cmbchina.harmony", "com.icbc.harmonyclient", "com.icbc.wapcharmony", "com.srcb.pmbankOHOSClient"} {
+		if got := e.Evaluate(tap(screen.App{ID: id}, "Open")); got.Decision != Deny || got.Rule != "Finance apps" {
+			t.Errorf("%s: finance rule not applied: %+v", id, got)
+		}
+	}
+	if _, ok := e.Blocked(screen.App{ID: "com.huawei.hmos.passwordvault"}); !ok {
+		t.Fatal("native password manager not blocked")
+	}
+	settings := screen.App{ID: "com.huawei.hmos.settings", Name: "设置"}
+	if e.IsSystem(settings) {
+		t.Fatal("settings must not bypass app scopes")
+	}
+	if got := commitsEngine(t).Evaluate(Input{Op: OpTap, App: settings, Target: &screen.Element{Role: screen.RoleSwitch, Label: "Wi-Fi"}}); got.Decision != Ask || !got.Has(ChangeSetting) {
+		t.Fatalf("native setting change did not ask: %+v", got)
 	}
 }

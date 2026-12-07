@@ -2220,5 +2220,16 @@
   "wiFiStoppedDesc": "{name} の Wi-Fi 接続が停止しました。スマホを再起動するとこうなります。一度ケーブルで接続し、「Wi-Fi 接続を再開」を選んでください。",
   "wiFiTitle": "Wi-Fi 接続",
   "wiFiUse": "Wi-Fi 接続に切り替え…",
-  "wiFiUseAgain": "Wi-Fi 接続を再開"
+  "wiFiUseAgain": "Wi-Fi 接続を再開",
+  "harmonyAuthorize": "HarmonyOS スマホのロックを解除し、このパソコンからの USB デバッグを許可してください。",
+  "harmonyBackendMissing": "スマホは HDC で認証済みですが、ネイティブの UITest 操作ツールが利用できません。",
+  "harmonyGuideDetail": "ネイティブ HarmonyOS は試験的な対応です。Huawei nova 14 Pro（端末の表示は OpenHarmony 7.0.0.111）で確認済みです。HDC で接続し、Android の ADB 設定や Android 版 Pinky は使用しません。",
+  "harmonyHandshakeNote": "HDC は接続の確立中に一時的に未認証と表示する場合があります。スマホがすでにこのパソコンを信頼していれば、新しい認証の確認画面は表示されません。接続状態に応じてこのページは自動更新されます。",
+  "harmonyGuideTitle": "HarmonyOS スマホを接続",
+  "harmonyHDCMissing": "DevEco Studio または公式の HarmonyOS Command Line Tools をインストールし、Pinky を再起動してください。独自の場所にインストールした場合は Pinky の起動環境で PINKY_HDC に hdc のパスを指定してください。",
+  "harmonyReady": "画面の読み取り、タップ、スワイプ、ナビゲーション、アプリの起動に対応しています。フォーカス中のネイティブなリッチテキストエディタには文字を追加入力できます。送信にはアプリの送信ボタンを使用してください。",
+  "harmonyControlTitle": "ネイティブ画面操作",
+  "harmonyHDCTitle": "パソコンの HDC ツール",
+  "harmonyMirrorReady": "スクリーンショットと、毎秒最大 2 回更新する連続スクリーンショットのプレビューを利用できます。",
+  "harmonyMirrorMissing": "スクリーンショットは利用できます。ライブプレビューには Pinky の H.264 エンコーダーが必要です（macOS と Windows に対応）。"
 }

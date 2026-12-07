@@ -725,3 +725,33 @@ func TestSettleLiveStillAsksBeforePaying(t *testing.T) {
 		notPlaced(t, dev)
 	})
 }
+
+// slowPollScreen models a USB layout read that lasts longer than the
+// caller's settle budget. No native Settler is exposed.
+type slowPollScreen struct {
+	driver.Device
+	delay time.Duration
+}
+
+func (d slowPollScreen) Observe(ctx context.Context, _ driver.ObserveOptions) (*screen.Screen, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(d.delay):
+		return nil, errors.New("slow layout finished")
+	}
+}
+
+func TestPollingSettleBoundsSlowLayoutRead(t *testing.T) {
+	g := &Gateway{opt: Options{PollInterval: time.Millisecond}}
+	d := &device{dev: slowPollScreen{delay: 900 * time.Millisecond}}
+	start := time.Now()
+	if g.settle(context.Background(), d, 180*time.Millisecond) {
+		t.Fatal("a timed out read is not a settled screen")
+	}
+	elapsed := time.Since(start)
+	t.Logf("polling settle: %v", elapsed)
+	if elapsed > 600*time.Millisecond {
+		t.Fatalf("settle waited for the entire layout read: %v", elapsed)
+	}
+}

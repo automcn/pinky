@@ -25,8 +25,8 @@ set -eu
 
 cd "$(dirname "$0")/.."
 root=$(pwd)
-repo=${RELEASES_REPO:-DIYgod/pinky}
-tap=${TAP_REPO:-DIYgod/homebrew-tap}
+repo=${RELEASES_REPO:-automcn/pinky}
+tap=${TAP_REPO:-automcn/homebrew-tap}
 export RELEASES_REPO=$repo TAP_REPO=$tap
 
 say() { printf '==> %s\n' "$*" >&2; }

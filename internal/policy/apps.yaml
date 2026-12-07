@@ -1,7 +1,7 @@
 # Bundled app categories. Edit apps.yaml in the config directory to add or
 # remove apps; this table keeps getting updates with Pinky.
 #
-# ids: Android package names and iOS bundle ids; a trailing * matches a prefix.
+# ids: Android package names, iOS and HarmonyOS bundle ids; a trailing * matches a prefix.
 # names: display names, matched without case, for backends that cannot read ids.
 
 finance:
@@ -68,6 +68,17 @@ finance:
     - com.bnpparibas.*
     - com.santander.*
     - es.bbva.*
+    # Native HarmonyOS IDs verified from bundle metadata on nova 14 Pro.
+    - com.alipay.mobile.client
+    - com.unionpay.hmos.wallet
+    - com.huawei.hmos.wallet
+    - com.huawei.hmos.walletservice
+    - com.bankabc.openharmonyapp.release
+    - com.boc.bocsoft.mbs.personal
+    - com.cmbchina.harmony
+    - com.icbc.harmonyclient
+    - com.icbc.wapcharmony
+    - com.srcb.pmbankOHOSClient
     # Chinese banks: Android package, then iOS bundle id where they differ
     # (checked in Xiaomi's and Tencent's app stores and Apple's lookup)
     - com.icbc
@@ -191,6 +202,7 @@ finance:
     - 华彩生活
     - 建行生活
     - 工银e生活
+    - 华为钱包
     - PayPay
     - Wise
     - Revolut
@@ -227,6 +239,7 @@ passwords:
     - com.callpod.android_apps.keeper
     - com.keeper.keeper
     - com.apple.Passwords
+    - com.huawei.hmos.passwordvault
     - keepass2android.keepass2android
     - com.kunzisoft.keepass.free
     - com.authy.authy
@@ -242,12 +255,16 @@ passwords:
     - Bitwarden
     - LastPass
     - Passwords
+    - 密码保险箱
     - Authenticator
     - Authy
     - Singpass
 
 messaging:
   ids:
+    - com.ohos.mms
+    - com.huawei.hmos.email
+    - com.tencent.wechat
     - com.google.android.apps.messaging
     - com.android.mms
     - com.samsung.android.messaging
@@ -368,6 +385,7 @@ social:
 
 stores:
   ids:
+    - com.huawei.hmsapp.appgallery
     - com.android.vending
     - com.apple.AppStore
     - com.android.packageinstaller
@@ -395,6 +413,7 @@ stores:
 
 browsers:
   ids:
+    - com.huawei.hmos.browser
     - com.android.chrome
     - com.chrome.beta
     - com.google.chrome.ios
@@ -429,6 +448,8 @@ browsers:
 
 phone:
   ids:
+    - com.ohos.contacts
+    - com.ohos.contactsdataability
     - com.google.android.dialer
     - com.android.dialer
     - com.samsung.android.dialer
@@ -445,6 +466,8 @@ phone:
 
 settings:
   ids:
+    - com.huawei.hmos.settings
+    - com.ohos.permissionmanager
     - com.android.settings
     - com.android.permissioncontroller
     - com.google.android.permissioncontroller
@@ -454,11 +477,13 @@ settings:
     - com.apple.Preferences
   names:
     - Settings
+    - 设置
 
 system:
   ids:
     - com.android.systemui
     - com.android.launcher
+    - com.ohos.sceneboard
     - com.android.launcher2
     - com.android.launcher3
     - com.google.android.apps.nexuslauncher

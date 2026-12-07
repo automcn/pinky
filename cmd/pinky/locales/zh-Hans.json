@@ -2220,5 +2220,16 @@
   "wiFiStoppedDesc": "{name} 的 Wi-Fi 连接已停止，手机重启后就会这样。插一次线，再点“重新启用 Wi-Fi 连接”即可恢复。",
   "wiFiTitle": "Wi-Fi 连接",
   "wiFiUse": "改用 Wi-Fi 连接…",
-  "wiFiUseAgain": "重新启用 Wi-Fi 连接"
+  "wiFiUseAgain": "重新启用 Wi-Fi 连接",
+  "harmonyAuthorize": "请解锁鸿蒙手机，并在手机上允许这台电脑进行 USB 调试。",
+  "harmonyBackendMissing": "手机已通过 HDC 授权，但手机上的原生 UITest 控制工具不可用。",
+  "harmonyGuideDetail": "原生鸿蒙为实验性支持，已测试华为 nova 14 Pro（设备报告 OpenHarmony 7.0.0.111）。通过 HDC 连接，不适用 Android 的 ADB 设置及手机上的 Android 版 Pinky。",
+  "harmonyHandshakeNote": "HDC 在握手完成前可能短暂显示未授权。若手机已经信任这台电脑，就不需要再次弹出授权提示；此页面会随连接状态自动更新。",
+  "harmonyGuideTitle": "连接鸿蒙手机",
+  "harmonyHDCMissing": "请安装 DevEco Studio 或官方 HarmonyOS Command Line Tools，再重启 Pinky。自定义安装可在 Pinky 的启动环境中将 PINKY_HDC 指向 hdc 程序；Android ADB 不适用。",
+  "harmonyReady": "可读取界面、点击、滑动、导航和启动应用。原生富文本编辑器获得焦点后可追加输入文字，再通过应用的发送按钮提交。",
+  "harmonyControlTitle": "原生屏幕控制",
+  "harmonyHDCTitle": "电脑上的 HDC 工具",
+  "harmonyMirrorReady": "可截图并通过连续截图预览屏幕，每秒最多刷新两次。",
+  "harmonyMirrorMissing": "可截图。实时预览需要 Pinky 的主机 H.264 编码器（支持 macOS 和 Windows）。"
 }

@@ -62,7 +62,7 @@ func newGitHub(t *testing.T, version string, pkg []byte) *gitHub {
 
 func (g *gitHub) feed() []byte {
 	return fmt.Appendf(nil, `{"version": %q, "tag": "v%s", "notes": "- New", "assets": {%q: {"url": %q, "sha256": %q, "size": %d}}}`,
-		g.version, g.version, Platform(), g.links.URL+"/DIYgod/pinky/releases/download/v"+g.version+"/Pinky.zip", sum(g.pkg), len(g.pkg))
+		g.version, g.version, Platform(), g.links.URL+"/automcn/pinky/releases/download/v"+g.version+"/Pinky.zip", sum(g.pkg), len(g.pkg))
 }
 
 func (g *gitHub) serveAPI(w http.ResponseWriter, r *http.Request) {
@@ -73,15 +73,15 @@ func (g *gitHub) serveAPI(w http.ResponseWriter, r *http.Request) {
 		g.t.Errorf("API request without Pinky's User-Agent: %q", r.UserAgent())
 	}
 	release := fmt.Sprintf(`{"tag_name": "v%s", "assets": [
-		{"name": "latest.json", "url": "%s/repos/DIYgod/pinky/releases/assets/1"},
-		{"name": "Pinky.zip", "url": "%s/repos/DIYgod/pinky/releases/assets/2"}]}`, g.version, g.api.URL, g.api.URL)
+		{"name": "latest.json", "url": "%s/repos/automcn/pinky/releases/assets/1"},
+		{"name": "Pinky.zip", "url": "%s/repos/automcn/pinky/releases/assets/2"}]}`, g.version, g.api.URL, g.api.URL)
 	switch r.URL.Path {
-	case "/repos/DIYgod/pinky/releases/latest", "/repos/DIYgod/pinky/releases/tags/v" + g.version:
+	case "/repos/automcn/pinky/releases/latest", "/repos/automcn/pinky/releases/tags/v" + g.version:
 		if r.Header.Get("Accept") != "application/vnd.github+json" {
 			g.t.Errorf("release asked with Accept %q", r.Header.Get("Accept"))
 		}
 		io.WriteString(w, release)
-	case "/repos/DIYgod/pinky/releases/assets/1", "/repos/DIYgod/pinky/releases/assets/2":
+	case "/repos/automcn/pinky/releases/assets/1", "/repos/automcn/pinky/releases/assets/2":
 		if r.Header.Get("Accept") != "application/octet-stream" {
 			// The API describes the asset in JSON instead of serving it.
 			io.WriteString(w, `{"name": "not the file"}`)
@@ -113,7 +113,7 @@ func (g *gitHub) updater(t *testing.T) *Updater {
 	dir := t.TempDir()
 	return &Updater{
 		Version:   "2026.1107.1",
-		Feed:      g.links.URL + "/DIYgod/pinky/releases/latest/download/latest.json",
+		Feed:      g.links.URL + "/automcn/pinky/releases/latest/download/latest.json",
 		API:       g.api.URL,
 		Location:  Location{Method: MethodDownload},
 		Cache:     filepath.Join(dir, "cache"),
@@ -156,13 +156,13 @@ func TestFeedAndPackageFallBackToAPI(t *testing.T) {
 	if r.Version != "2026.1107.2" {
 		t.Errorf("release %+v", r)
 	}
-	want := []string{"/repos/DIYgod/pinky/releases/latest", "/repos/DIYgod/pinky/releases/assets/1"}
+	want := []string{"/repos/automcn/pinky/releases/latest", "/repos/automcn/pinky/releases/assets/1"}
 	if c := g.calls(); fmt.Sprint(c) != fmt.Sprint(want) {
 		t.Errorf("the feed asked the API for %v, want %v", c, want)
 	}
 	// The feed came through the API, so the package needs one request.
 	g.prepare(t, u, r)
-	if c := g.calls(); fmt.Sprint(c) != "[/repos/DIYgod/pinky/releases/assets/2]" {
+	if c := g.calls(); fmt.Sprint(c) != "[/repos/automcn/pinky/releases/assets/2]" {
 		t.Errorf("the package asked the API for %v", c)
 	}
 }
@@ -176,7 +176,7 @@ func TestPackageFallsBackToAPI(t *testing.T) {
 	}
 	g.failLinks(http.StatusBadGateway)
 	g.prepare(t, u, r)
-	want := []string{"/repos/DIYgod/pinky/releases/tags/v2026.1107.2", "/repos/DIYgod/pinky/releases/assets/2"}
+	want := []string{"/repos/automcn/pinky/releases/tags/v2026.1107.2", "/repos/automcn/pinky/releases/assets/2"}
 	if c := g.calls(); fmt.Sprint(c) != fmt.Sprint(want) {
 		t.Errorf("the package asked the API for %v, want %v", c, want)
 	}
@@ -316,7 +316,7 @@ func TestPackageFallsBackAfterStall(t *testing.T) {
 		}
 	}))
 	defer stuck.Close()
-	r.Asset.URL = stuck.URL + "/DIYgod/pinky/releases/download/v2026.1107.2/Pinky.zip"
+	r.Asset.URL = stuck.URL + "/automcn/pinky/releases/download/v2026.1107.2/Pinky.zip"
 	g.prepare(t, u, r)
 	if c := g.calls(); len(c) != 2 {
 		t.Errorf("the API was asked for %v", c)
