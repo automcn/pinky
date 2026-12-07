@@ -22,6 +22,7 @@ import (
 )
 
 type Device struct {
+	endpoint      func(string) (string, error)
 	info          driver.Info
 	path          string
 	run           func(context.Context, string, ...string) ([]byte, error)
@@ -65,7 +66,15 @@ func (d *Device) shellScript(ctx context.Context, command string) ([]byte, error
 	if d.closed {
 		return nil, driver.ErrOffline
 	}
-	return d.run(ctx, d.path, "-t", d.info.ID, "shell", command)
+	addr := d.info.ID
+	if d.endpoint != nil {
+		var err error
+		addr, err = d.endpoint(addr)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return d.run(ctx, d.path, "-t", addr, "shell", command)
 }
 
 func (d *Device) locked(ctx context.Context) (bool, error) {

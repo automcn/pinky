@@ -45,7 +45,17 @@ func platformFactories(android, iOS, nativeHarmony bool) []func(log *slog.Logger
 }
 
 func newHarmonyProvider(*slog.Logger) (driver.Provider, error) {
-	return harmony.NewProvider(), nil
+	p := harmony.NewProvider()
+	if runtime.GOOS == "darwin" && strings.TrimSpace(os.Getenv("PINKY_DEVICES")) == "" {
+		dirs, err := api.DefaultDirs()
+		if err != nil {
+			return nil, err
+		}
+		if err = p.EnableWiFiRoaming(filepath.Join(dirs.Config, "harmony-wifi.json")); err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
 }
 
 // newSimProvider lists the iOS Simulators booted on this Mac as iPhones

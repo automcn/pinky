@@ -99,6 +99,9 @@ func (a *app) addPhonePage(c *mg.Context) {
 				switch s.step {
 				case "android":
 					a.addAndroid(c)
+				case "harmony-wifi":
+					heading(c, locales.HarmonyWiFiTitle(), locales.HarmonyWiFiDetail())
+					a.pairConnectForm(c, "192.168.1.20:5555", a.connectHarmonyWiFi)
 				case "qr":
 					a.addQR(c)
 				case "address":
@@ -154,6 +157,9 @@ func (a *app) addChoose(c *mg.Context) {
 			})
 		}
 		choice(icAndroid, "Android", locales.AddPhoneChooseAndroid(), "android")
+		if _, ok := a.api.(harmonyConnector); ok {
+			choice(icWifi, locales.HarmonyWiFiTitle(), locales.HarmonyWiFiDetail(), "harmony-wifi")
+		}
 		choice(icIphone, "iPhone / iPad", locales.AddPhoneChooseIPhone(), "iphone")
 	})
 	if a.launcher() == nil {
@@ -202,7 +208,7 @@ func (a *app) addQR(c *mg.Context) {
 		heading(c, locales.PairingTitle(), locales.PairingUnsupported())
 	case st.form && st.connect:
 		heading(c, locales.PairingConnectTitle(), locales.PairingConnectDetail())
-		a.pairConnectForm(c, "192.168.1.20:41234")
+		a.pairConnectForm(c, "192.168.1.20:41234", a.connectWiFi)
 	case st.form:
 		heading(c, locales.PairingCodeTitle(), locales.PairingCodeDetail())
 		a.wirelessPath(c)
@@ -351,7 +357,7 @@ func (a *app) pairCodeForm(c *mg.Context) {
 // the top of Wireless debugging for a phone that paired but that Pinky
 // could not find on the network, and of Connect by IP address.
 // placeholder is an address of the kind to type.
-func (a *app) pairConnectForm(c *mg.Context, placeholder string) {
+func (a *app) pairConnectForm(c *mg.Context, placeholder string, submit func()) {
 	p := pal(c)
 	st := &a.add.pair
 	mg.Column(c).Gap(12).Children(func() {
@@ -363,7 +369,7 @@ func (a *app) pairConnectForm(c *mg.Context, placeholder string) {
 		mg.Row(c).Gap(10).AlignItems(mg.Center).Children(func() {
 			connect := button(c, locales.PairingConnect(), btnOpt{kind: btnPrimary}).Disabled(st.formBusy || strings.TrimSpace(st.connAddr) == "")
 			if (connect.Clicked() || addr.Submitted()) && !st.formBusy && strings.TrimSpace(st.connAddr) != "" {
-				a.connectWiFi()
+				submit()
 			}
 			if st.formBusy {
 				spinner(c)
@@ -390,7 +396,7 @@ func (a *app) pairConnectForm(c *mg.Context, placeholder string) {
 // tools do with it (GitHub DIYgod/pinky#296).
 func (a *app) addAddress(c *mg.Context) {
 	heading(c, locales.AddAndroidAddressTitle(), locales.AddAndroidAddressDetail())
-	a.pairConnectForm(c, "192.168.1.20:5555")
+	a.pairConnectForm(c, "192.168.1.20:5555", a.connectWiFi)
 }
 
 func (a *app) addIPhone(c *mg.Context) {

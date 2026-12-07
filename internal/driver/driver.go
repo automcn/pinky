@@ -91,6 +91,8 @@ type Info struct {
 // lockdown value EnableWifiConnections), who turned that on, and whether
 // this computer lists it over the network now.
 type WiFiConnection struct {
+	// Endpoint is the last verified HDC address for the local desktop UI.
+	Endpoint string `json:"-"`
 	// Connections is one of the WiFiConnections values; "" when the driver
 	// does not tell.
 	Connections string

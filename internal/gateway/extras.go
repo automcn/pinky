@@ -201,3 +201,19 @@ type RecordingMark struct {
 	Step int           // StepView.Index
 	Text string        // the step's first line
 }
+
+func (g *Gateway) ConnectHarmonyWiFi(ctx context.Context, addr string) (driver.Info, error) {
+	for _, p := range g.opt.Providers {
+		if wc, ok := p.(interface {
+			ConnectHarmonyWiFi(context.Context, string) (driver.Info, error)
+		}); ok {
+			info, err := wc.ConnectHarmonyWiFi(ctx, addr)
+			if err == nil {
+				g.unremove(info.ID)
+				g.discover(ctx)
+			}
+			return info, err
+		}
+	}
+	return driver.Info{}, driver.ErrUnsupported
+}

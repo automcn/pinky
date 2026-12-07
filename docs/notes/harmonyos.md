@@ -309,3 +309,23 @@ calls measured 0.375–0.888 ms outside the handler. For future taps
 scripts/mcpcall reports this difference using the handler duration in
 MCP response metadata. The gateway logs phase durations without labels,
 coordinates or message contents.
+
+### Reconnecting over Wi-Fi
+
+Choose HarmonyOS Wi-Fi under Add phone and enter the IPv4 address and
+port shown in Wireless debugging. Reconnect on an offline HarmonyOS
+Wi-Fi phone retries its last address and leaves the address editable
+if it fails. Both actions use HDC and verify its TCP target is connected.
+The UI reconnect button restored a Huawei nova 14 Pro (MIA-AL00) after
+disconnecting its HDC session with USB unplugged and host retries paused.
+Run TestDeviceHarmonyWiFiReconnectButton with the device build tag, the
+device lock, PINKY_DEVICE set to the connected IP:port and PINKY_HDC set
+to the HDC executable.
+
+On macOS a manual wireless connection records a hash of the phone's UDID
+and its Wi-Fi interfaces. Discovery checks saved addresses on the current
+subnet, matching ARP neighbors, and the local gateway at the saved HDC
+port. After an identity match, Pinky routes the existing device ID to the
+new endpoint and shows that address in the phone header. Removed or paused
+phones are excluded from automatic reconnects. Isolated device selections
+do not enable roaming. A changed HDC port can be entered manually.

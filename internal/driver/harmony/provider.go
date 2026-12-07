@@ -3,6 +3,7 @@ package harmony
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"strings"
 	"sync"
 
@@ -12,6 +13,7 @@ import (
 // Provider discovers native HarmonyOS devices without passing them to adb.
 // Discovery never installs an app, changes a setting, or authorizes a phone.
 type Provider struct {
+	wifi    *wifiRoster
 	find    func() (string, error)
 	run     func(context.Context, string, ...string) ([]byte, error)
 	usb     func(context.Context) ([]string, error)
@@ -65,7 +67,7 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 	}
 	// Listing targets starts HDC if it is not running. Do not start a
 	// server for users who have no native HarmonyOS phone connected.
-	if !p.server(ctx) {
+	if !p.server(ctx) && (p.wifi == nil || !p.wifi.enabled()) {
 		ids, err := p.usb(ctx)
 		if err != nil {
 			return nil, err
@@ -86,6 +88,9 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 		return nil, err
 	}
 	infos := parseTargets(string(out))
+	if p.wifi != nil {
+		infos = p.reconcile(ctx, path, infos)
+	}
 	filtered := infos[:0]
 	for _, info := range infos {
 		if p.permits(info.ID) {
@@ -102,7 +107,11 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 		p.mu.Unlock()
 		if !ok {
 			fact = infos[i]
-			props, err := p.run(ctx, path, "-t", fact.ID, "shell", "param get const.product.model; param get const.ohos.fullname; uitest --version")
+			addr, err := p.endpoint(fact.ID)
+			if err != nil {
+				return nil, err
+			}
+			props, err := p.run(ctx, path, "-t", addr, "shell", "param get const.product.model; param get const.ohos.fullname; uitest --version")
 			if err != nil {
 				return nil, err
 			}
@@ -177,10 +186,40 @@ func (p *Provider) Open(ctx context.Context, id string) (driver.Device, error) {
 			if err != nil {
 				return nil, err
 			}
-			return &Device{info: info, path: path, run: p.run, labels: map[string]string{}}, nil
+			return &Device{endpoint: p.endpoint, info: info, path: path, run: p.run, labels: map[string]string{}}, nil
 		}
 	}
 	return nil, driver.ErrNotFound
 }
 
 var _ driver.Provider = (*Provider)(nil)
+
+func (p *Provider) ConnectHarmonyWiFi(ctx context.Context, addr string) (driver.Info, error) {
+	target, err := netip.ParseAddrPort(addr)
+	if err != nil || !target.Addr().Is4() || target.Port() == 0 {
+		return driver.Info{}, fmt.Errorf("invalid HDC IPv4 address and port: %q", addr)
+	}
+	addr = target.String()
+	if !p.permits(addr) {
+		return driver.Info{}, driver.ErrNotFound
+	}
+	path, err := p.find()
+	if err != nil {
+		return driver.Info{}, err
+	}
+	if _, err = p.run(ctx, path, "tconn", addr); err != nil {
+		return driver.Info{}, err
+	}
+	out, err := p.run(ctx, path, "list", "targets", "-v")
+	if err != nil {
+		return driver.Info{}, err
+	}
+	for _, info := range parseTargets(string(out)) {
+		if info.ID == addr && info.Connection == "wifi" && info.State == driver.StateOnline {
+			id, err := p.enroll(ctx, path, addr)
+			info.ID = id
+			return info, err
+		}
+	}
+	return driver.Info{}, driver.ErrOffline
+}

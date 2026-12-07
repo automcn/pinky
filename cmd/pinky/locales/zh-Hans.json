@@ -1,4 +1,6 @@
 {
+  "harmonyWiFiTitle": "鸿蒙无线连接",
+  "harmonyWiFiDetail": "输入手机「无线调试」显示的 IP 地址和端口。",
   "@@locale": "zh-Hans",
   "activityAnsweredIn": "回答用时 {duration}",
   "activityApprovals": "{count, plural, other {# 次审批}}",

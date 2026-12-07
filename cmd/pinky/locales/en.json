@@ -1,4 +1,12 @@
 {
+  "harmonyWiFiTitle": "HarmonyOS Wi-Fi",
+  "harmonyWiFiDetail": "Enter the IP address and port shown in Wireless debugging.",
+  "@harmonyWiFiTitle": {
+    "description": "Native HarmonyOS wireless connection form title."
+  },
+  "@harmonyWiFiDetail": {
+    "description": "Native HarmonyOS wireless connection form instructions."
+  },
   "@@locale": "en",
   "schedButton": "Schedule…",
   "@schedButton": {

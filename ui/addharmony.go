@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"context"
 	mg "github.com/egoist/mygo/ui"
+	"strings"
+	"time"
 
 	"github.com/DIYgod/pinky/cmd/pinky/locales"
 	"github.com/DIYgod/pinky/internal/driver"
@@ -61,4 +64,49 @@ func (a *app) addHarmony(c *mg.Context, d gateway.DeviceView) {
 			a.add.step = ""
 		}
 	})
+}
+
+type harmonyConnector interface {
+	ConnectHarmonyWiFi(context.Context, string) (driver.Info, error)
+}
+
+func (a *app) connectHarmonyWiFi() {
+	st := &a.add.pair
+	wc, ok := a.api.(harmonyConnector)
+	if !ok || st.formBusy {
+		return
+	}
+	addr := strings.TrimSpace(st.connAddr)
+	if msg := checkPairAddr(addr); msg != "" {
+		st.formErr = msg
+		return
+	}
+	seq := st.seq
+	st.formBusy, st.formErr = true, ""
+	go func() {
+		ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+		defer cancel()
+		info, err := wc.ConnectHarmonyWiFi(ctx, addr)
+		var devices []gateway.DeviceView
+		if err == nil {
+			devices = a.api.Devices()
+		}
+		a.post(func() {
+			if st.seq != seq {
+				return
+			}
+			st.formBusy = false
+			if a.page != pageAddPhone || a.add.step != "harmony-wifi" {
+				return
+			}
+			if err != nil {
+				st.formErr = err.Error()
+				return
+			}
+			a.devices = devices
+			a.add.step = ""
+			a.selectPhone(info.ID)
+			a.afterRefresh(false)
+		})
+	}()
 }

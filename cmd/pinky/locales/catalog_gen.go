@@ -37,6 +37,34 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// HarmonyWiFiTitle says "HarmonyOS Wi-Fi"
+// in the language the app shows.
+//
+// Native HarmonyOS wireless connection form title.
+func HarmonyWiFiTitle() string { return In(i18n.Locale()).HarmonyWiFiTitle() }
+
+// HarmonyWiFiTitle says "HarmonyOS Wi-Fi"
+// in the language of msgs.
+//
+// Native HarmonyOS wireless connection form title.
+func (msgs Messages) HarmonyWiFiTitle() string {
+	return Catalog.Format(msgs.locale, "harmonyWiFiTitle", nil)
+}
+
+// HarmonyWiFiDetail says "Enter the IP address and port shown in Wireless debugging."
+// in the language the app shows.
+//
+// Native HarmonyOS wireless connection form instructions.
+func HarmonyWiFiDetail() string { return In(i18n.Locale()).HarmonyWiFiDetail() }
+
+// HarmonyWiFiDetail says "Enter the IP address and port shown in Wireless debugging."
+// in the language of msgs.
+//
+// Native HarmonyOS wireless connection form instructions.
+func (msgs Messages) HarmonyWiFiDetail() string {
+	return Catalog.Format(msgs.locale, "harmonyWiFiDetail", nil)
+}
+
 // SchedButton says "Schedule…"
 // in the language the app shows.
 //

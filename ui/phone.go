@@ -151,7 +151,16 @@ func (a *app) phoneCenter(c *mg.Context, d gateway.DeviceView) {
 				if !restart && !a.canStartVirtual(d) && button(c, locales.PhoneReconnect(), btnOpt{kind: btnPrimary}).Label(locales.PhoneReconnect()).Clicked() {
 					a.page = pageAddPhone
 					a.add.reset(a)
-					if d.Info.Virtual && a.launcher() != nil {
+					if d.Info.Platform == driver.HarmonyOS {
+						a.add.step = "harmony-wifi"
+						if d.Info.Connection == "wifi" {
+							a.add.pair.connAddr = d.Info.ID
+							if addr := d.Info.WiFi.Endpoint; addr != "" {
+								a.add.pair.connAddr = addr
+							}
+							a.connectHarmonyWiFi()
+						}
+					} else if d.Info.Virtual && a.launcher() != nil {
 						a.add.step = "virtual"
 					}
 				}

@@ -180,6 +180,9 @@ func connectionLine(d gateway.DeviceView) string {
 	case d.Info.Via == driver.ViaTailscale:
 		return kind + " · Tailscale"
 	case d.Info.Connection == "wifi":
+		if d.Info.Platform == driver.HarmonyOS && d.Info.WiFi.Endpoint != "" {
+			return kind + " · Wi-Fi · " + d.Info.WiFi.Endpoint
+		}
 		return kind + " · Wi-Fi"
 	case d.Info.Connection == "usb":
 		return kind + " · USB"

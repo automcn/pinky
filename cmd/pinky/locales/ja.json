@@ -1,4 +1,6 @@
 {
+  "harmonyWiFiTitle": "HarmonyOS の Wi-Fi 接続",
+  "harmonyWiFiDetail": "スマホの「ワイヤレスデバッグ」に表示される IP アドレスとポートを入力します。",
   "@@locale": "ja",
   "activityAnsweredIn": "回答にかかった時間 {duration}",
   "activityApprovals": "{count, plural, other {# 件の承認}}",
