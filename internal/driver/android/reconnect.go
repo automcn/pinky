@@ -3,6 +3,7 @@ package android
 import (
 	"context"
 	"errors"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -553,7 +554,7 @@ func (r *reconnector) missing(guids []string, entries []adb.DeviceEntry) []strin
 			continue
 		}
 		if g, ok := strings.CutSuffix(e.Serial, connectSuffix); ok {
-			present[g] = true
+			present[instanceGUID(g)] = true
 		}
 		if g, ok := r.byAddr[e.Serial]; ok {
 			present[g] = true
@@ -639,10 +640,17 @@ func (r *reconnector) note(guid, msg string) {
 	}
 }
 
+// Bonjour appends a numeric suffix when the original instance name is taken.
+var instanceCollisionSuffix = regexp.MustCompile(` \([0-9]+\)$`)
+
+func instanceGUID(name string) string {
+	return instanceCollisionSuffix.ReplaceAllString(name, "")
+}
+
 // serviceAddr returns the address of a phone's connect service.
 func serviceAddr(svcs []adb.MDNSService, guid string) string {
 	for _, s := range svcs {
-		if s.Type == adb.ServiceConnect && s.Instance == guid {
+		if s.Type == adb.ServiceConnect && instanceGUID(s.Instance) == guid {
 			return s.Addr
 		}
 	}

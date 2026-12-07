@@ -688,3 +688,10 @@ On a vivo X Fold 6 over USB, Checkup's "Seeing the screen" failed while taps and
 `Background.Screenshot` (virtual displays) also cuts text before the PNG. `background.go` passes the logical id of its virtual display to `screencap -d`, which wants a physical one; that was already unsupported and stays so.
 
 Tests (fake adb server, captured-style fixtures): `TestCutPNG`, `TestScreenDisplay` (vivo folded and unfolded, a Pixel Fold, the Android 10 layout, viewports only), `TestBlankPNG`, `TestScreencapOneDisplay`, `TestScreencapFoldable` (the warning, the lookup, then folding), `TestScreencapUnknownDisplay`. The dumpsys samples are written from AOSP's formats and the issue, not captured from a foldable: no foldable was at hand and no real phone was used.
+### Wireless transport names after rediscovery
+
+ADB may list a DNS-SD instance with a collision suffix such as
+`adb-example-suffix (2)._adb-tls-connect._tcp`. Both device enumeration
+and tracking must preserve the full transport name when reading its state.
+Run `go test ./internal/driver/android/adb -run TestParseRenamedWirelessTransport`
+to check offline and online snapshots without a phone.

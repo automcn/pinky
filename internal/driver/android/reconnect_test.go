@@ -429,3 +429,17 @@ func TestReconnectStaleListedAddress(t *testing.T) {
 		t.Fatalf("away=%v connected=%v connects=%v kept=%q", away, connected, calls, p.net.pairedAddr(guidPixel))
 	}
 }
+
+func TestRenamedConnectService(t *testing.T) {
+	_, p := newReconnectFake(t)
+	name := guidPixel + " (2)"
+	serial := name + connectSuffix
+	services := []adb.MDNSService{{Instance: name, Type: adb.ServiceConnect, Addr: "192.0.2.1:40000"}}
+	if serviceAddr(services, guidPixel) != services[0].Addr || !pairedSerial(serial, guidPixel, "") {
+		t.Fatal("renamed connect service did not match its paired phone")
+	}
+	want := p.wifi.missing([]string{guidPixel, guidOther}, adb.ParseDevices(serial+" device transport_id:2"))
+	if !slices.Equal(want, []string{guidOther}) {
+		t.Fatalf("missing = %v", want)
+	}
+}
