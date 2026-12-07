@@ -192,18 +192,19 @@ func (r *reconnector) reconnect(ctx context.Context, entries []adb.DeviceEntry) 
 	missed := map[string]bool{}
 	rest := want[:0]
 	for _, g := range want {
-		if serviceAddr(listed, g) == "" {
+		listedAddr := serviceAddr(listed, g)
+		if listedAddr == "" {
 			rest = append(rest, g)
 			continue
 		}
 		name := g + connectSuffix
-		if r.holdBack(g, name) {
-			missed[g] = true
+		if r.holdBack(g, listedAddr) {
+			rest = append(rest, g)
 			continue
 		}
 		ok, took := r.exclusive(tries[g], func() bool {
 			r.note(g, "android: "+g+" is on the network and the adb server lists it; connecting it by its name")
-			got, err := r.connect(ctx, g, name, serviceAddr(listed, g))
+			got, err := r.connect(ctx, g, name, listedAddr)
 			if err != nil {
 				return false
 			}
@@ -212,7 +213,7 @@ func (r *reconnector) reconnect(ctx context.Context, entries []adb.DeviceEntry) 
 			} else {
 				r.remember(got, g)
 			}
-			r.p.keepPairedAddr(g, serviceAddr(listed, g))
+			r.p.keepPairedAddr(g, listedAddr)
 			return true
 		})
 		switch {
@@ -220,7 +221,8 @@ func (r *reconnector) reconnect(ctx context.Context, entries []adb.DeviceEntry) 
 		case ok:
 			connected = true
 		default:
-			missed[g] = true
+			// The server may still list the address from the previous network.
+			rest = append(rest, g)
 		}
 	}
 	want = rest
@@ -237,7 +239,7 @@ func (r *reconnector) reconnect(ctx context.Context, entries []adb.DeviceEntry) 
 			b.Close()
 			for _, g := range want {
 				addr := found[g]
-				if addr == "" {
+				if addr == "" || addr == serviceAddr(listed, g) {
 					missed[g] = true
 					continue
 				}
@@ -448,7 +450,7 @@ func (r *reconnector) connect(ctx context.Context, guid, target, addr string) (s
 		return target, nil
 	}
 	if !p.serverCutOff(ctx, addr, err) {
-		r.refuse(ctx, guid, target, err)
+		r.refuse(ctx, guid, addr, err)
 		return "", err
 	}
 	if !p.serverOffNetwork(ctx, addr) {

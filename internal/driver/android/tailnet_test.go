@@ -646,3 +646,19 @@ func TestTailnetStream(t *testing.T) {
 		t.Fatalf("configured: %+v", o)
 	}
 }
+
+func TestTailReconnectIPv6Only(t *testing.T) {
+	f, _, ts, p := newNetFake(t)
+	const ip = "fd7a:115c:a1e0::42"
+	const endpoint = "[" + ip + "]:5555"
+	ts.set(func(s *tailnet.Status) { s.Peers[0].Addrs = []netip.Addr{netip.MustParseAddr(ip)} })
+	p.net.update(piHW, func(n *netPhone) { n.Node, n.Tailnet = "nPixel", tailAddr })
+	f.set(func(f *fakeADB) { f.connectOK[endpoint] = true })
+	ctx := context.Background()
+	if missing := p.link.reconnect(ctx, p.net.list(), entries(t, p)); missing || !f.connectedTo(endpoint) {
+		t.Fatalf("IPv6 reconnect: %v, tried %v", missing, f.tried())
+	}
+	if n, _ := p.net.get(piHW); n.Tailnet != ip {
+		t.Fatalf("stored %q", n.Tailnet)
+	}
+}

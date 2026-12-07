@@ -38,7 +38,7 @@ func (p *Provider) Tailnet(ctx context.Context) (driver.TailnetStatus, error) {
 	entries, _ := p.devices(ctx)
 	kept := p.net.list()
 	for _, d := range st.AndroidPeers() {
-		addr := d.IPv4().String()
+		addr := d.Address().String()
 		ph := driver.TailnetPhone{Name: d.Name, Addr: addr, Online: d.Online, Relayed: d.Relayed()}
 		if !d.Online {
 			ph.LastSeen = d.LastSeen
@@ -49,7 +49,8 @@ func (p *Provider) Tailnet(ctx context.Context) (driver.TailnetStatus, error) {
 			}
 		}
 		for _, e := range entries {
-			if e.State != adb.StateDevice || serialHost(e.Serial) != addr {
+			hostAddr, _ := netip.ParseAddr(serialHost(e.Serial))
+			if e.State != adb.StateDevice || !d.Has(hostAddr) {
 				continue
 			}
 			ph.Connected = true
@@ -129,8 +130,8 @@ func splitTailnetAddr(addr string, st tailnet.Status) (string, int, error) {
 	for _, d := range st.Peers {
 		dn := strings.ToLower(d.DNSName)
 		h := strings.ToLower(strings.TrimSuffix(host, "."))
-		if h != "" && (h == dn || h == strings.ToLower(d.Name) || strings.HasPrefix(dn, h+".")) && d.IPv4().IsValid() {
-			return d.IPv4().String(), port, nil
+		if h != "" && (h == dn || h == strings.ToLower(d.Name) || strings.HasPrefix(dn, h+".")) && d.Address().IsValid() {
+			return d.Address().String(), port, nil
 		}
 	}
 	return "", 0, fmt.Errorf("android: no device named %q on the tailnet", host)

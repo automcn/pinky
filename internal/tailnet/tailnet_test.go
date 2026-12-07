@@ -195,3 +195,16 @@ func TestParseTaggedOwner(t *testing.T) {
 		t.Fatalf("Owner = %q, want none", st.Owner)
 	}
 }
+
+func TestIPv6OnlyAndroidPeer(t *testing.T) {
+	v6 := netip.MustParseAddr("fd7a:115c:a1e0::123")
+	d := Device{OS: "android", Addrs: []netip.Addr{netip.MustParseAddr("192.168.1.22"), v6}}
+	if d.Address() != v6 || len((Status{Peers: []Device{d}}).AndroidPeers()) != 1 {
+		t.Fatal("IPv6-only peer missing")
+	}
+	v4 := netip.MustParseAddr("100.100.1.2")
+	d.Addrs = append(d.Addrs, v4)
+	if d.Address() != v4 {
+		t.Fatal("expected preferred tailnet IPv4")
+	}
+}
