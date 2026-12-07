@@ -21,7 +21,7 @@ When another of your tools does a step directly, such as the app's own MCP serve
 screen 1080x2400 · app: Dinely (com.dinely.app) · portrait · keyboard hidden · focus [14]
 toast: "Added to cart"
 [3]  button "Back" @40,88
-[12] list "Cart" scrollable
+[12] list "Cart" @540,1200 scrollable
 [14] input "Note for the restaurant" @180,640 focused
 [15] button "Place order · $12.80" @360,800
 ocr "Delivery in 25–35 min" @200,300
@@ -29,6 +29,7 @@ ocr "Delivery in 25–35 min" @200,300
 
 - One element per line: `[ref] role "label" @x,y state`. Act on refs: `phone_tap { ref: 15 }`. A ref stays valid while its element keeps its label and place, across screens.
 - Use `x,y` only for things without a ref, such as `ocr` lines (text read from pixels). Coordinates are screenshot pixels; the first line gives the size.
+- An element without `@x,y` has no position in this read, and the result says why once. On an iPhone or iPad whose accessibility service did not answer, Pinky reads the screen another way, which places elements only by their text on the screen, so icons and elements scrolled out of view come without one. To act on such an element, `phone_observe` again, or tap by `x,y` from `phone_observe { screenshot: true }`.
 - On Android, `ocr` lines appear by themselves where the element list is empty or sparse over a web page, game or map (mini-programs and other pages inside super-apps, for example). When text you expect is missing elsewhere (in an image, a chart), `phone_observe { ocr: true }` reads all of it. `no_ocr` marks such an area on a computer that cannot read text from pixels: `phone_observe { screenshot: true }` shows it.
 - After an action you get only the changes: `+` added, `-` removed, `~` changed. A new app, or a big change, sends the whole screen. `no change` means the screen looks the same.
 - Toasts, notifications and dialogs since your last result are listed above the elements.
@@ -73,7 +74,9 @@ Payments wait for the person: paying, buying, selling, swapping, trading, repayi
 ← settled · note: "enjoy"
 ```
 
-- A call blocks for at most 45 s. The person has 60 s from when the panel opens; no answer means Deny.
+- A call blocks for at most 45 s. The person has 60 s from when the panel opens (5 minutes for your first connection, 15 for a `phone_handoff`); no answer means Deny.
+- Your first `phone_connect` asks the person to allow you (`rule: New agent`). If you must end your turn before they answer, ask them to tell you once they have allowed you, then call `phone_connect` again: Pinky remembers their Allow, so it connects without asking, with the `approval_id` or without it.
+- `phone_handoff` returns as soon as the person hands control back in Pinky, with their note and the screen. If you must end your turn before they do, ask them to tell you once they have handed it back, then repeat the call with its `approval_id`: Pinky keeps their answer for you. If it then says no phone is connected, your task ended meanwhile: call `phone_connect` again.
 - The id works once, only for that exact call. While an approval is open the phone takes no other action; `phone_observe` and `phone_wait_for` still work.
 - You cannot approve anything. `phone_request_approval` asks the person a question and returns their answer, but grants nothing: a later Pay still asks.
 - The person may always allow a kind of step in one app ("Always allow payments in Dinely"). Such a step runs at once, and its result says `No approval needed: the person always allows "Payments" in Dinely.` They did not see it first, so tell them what you did. Everything else still asks.

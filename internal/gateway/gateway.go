@@ -37,6 +37,10 @@ type Options struct {
 	Policy *policy.Engine
 
 	ApprovalTimeout time.Duration // default 60 s, from when the panel opens
+	// NewAgentTimeout is how long the person has to allow an agent's first
+	// connection, or ApprovalTimeout when that is longer; default 5 min.
+	// The card holds no phone, and the person may first have to find it.
+	NewAgentTimeout time.Duration
 	MaxBlock        time.Duration // default 45 s, longest a tool call blocks
 	CallBudget      time.Duration // default 45 s, the time one tool call may take in all (budget.go)
 	HandoffTimeout  time.Duration // default 15 min
@@ -108,6 +112,7 @@ func (o *Options) defaults() {
 		}
 	}
 	set(&o.ApprovalTimeout, 60*time.Second)
+	set(&o.NewAgentTimeout, 5*time.Minute)
 	set(&o.MaxBlock, 45*time.Second)
 	set(&o.CallBudget, 45*time.Second)
 	set(&o.HandoffTimeout, 15*time.Minute)
@@ -168,6 +173,7 @@ type Gateway struct {
 	background       map[string]bool           // the person's choice per phone: agents on a background display, or not
 	removed          map[string]bool           // phones the person removed, kept off the list while listed over the network (remove.go)
 	removedUnplugged map[string]bool           // of those, the ones seen away from their cable since the removal: unlisted, or listed over Wi-Fi; in memory only, false after a restart (remove.go)
+	removedSaid      map[string]string         // of those, why updateDevice last logged that it hid each (sayRemovedLocked, remove.go)
 	paused           map[string]bool           // phones the person paused: listed, but not opened (pause.go)
 	known            map[string]bool           // phones that are the person's, which providers may open over Wi-Fi (wifi.go)
 	names            map[string]history.Device // what the history store calls the phones Pinky has seen (wifi.go)
@@ -229,6 +235,7 @@ func New(o Options) (*Gateway, error) {
 		background:       map[string]bool{},
 		removed:          map[string]bool{},
 		removedUnplugged: map[string]bool{},
+		removedSaid:      map[string]string{},
 		paused:           map[string]bool{},
 		known:            map[string]bool{},
 		names:            map[string]history.Device{},
@@ -614,6 +621,7 @@ func (g *Gateway) updateDevice(p driver.Provider, info driver.Info) *device {
 			// it from Add phone (StartVirtual). Listed over Wi-Fi, it
 			// has left its cable: a later plug-in adds it back.
 			g.removedUnplugged[info.ID] = true
+			g.sayRemovedLocked(info)
 			g.mu.Unlock()
 			return nil
 		}
@@ -621,6 +629,7 @@ func (g *Gateway) updateDevice(p driver.Provider, info driver.Info) *device {
 			// Still on the cable it was removed from: a phone kept
 			// plugged in, such as an iPhone charging from the computer,
 			// is not the person adding it back (pausedListedLocked).
+			g.sayRemovedLocked(info)
 			g.mu.Unlock()
 			return nil
 		}
@@ -900,12 +909,23 @@ func (g *Gateway) expireOffline() {
 }
 
 func (g *Gateway) expireIdle() {
+	// A lease waits as long as its handoff does (Options.HandoffTimeout),
+	// for an agent that ended its turn to come back once the person
+	// answered, which gives it Options.IdleTimeout again (answerHandoff),
+	// and while the approval center keeps an answer, so the step closes
+	// with it rather than with the lease.
+	handoff := map[string]bool{}
+	for _, info := range g.approvals.List(true) {
+		if info.Kind == approval.KindHandoff {
+			handoff[info.Binding.Lease] = true
+		}
+	}
 	now := time.Now()
 	g.mu.Lock()
 	var ls []*lease
 	for _, s := range g.sessions {
 		for _, l := range s.leases {
-			if l.inflight == 0 && now.Sub(l.lastUsed) > g.opt.IdleTimeout {
+			if l.inflight == 0 && now.Sub(l.lastUsed) > g.opt.IdleTimeout && !handoff[l.id] {
 				ls = append(ls, l)
 			}
 		}

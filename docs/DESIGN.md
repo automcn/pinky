@@ -194,7 +194,7 @@ Every action tool also takes `device?` (required when the session holds more tha
 
 ### Sessions and leases
 
-- A lease belongs to one MCP session, which may hold several devices. It ends on `phone_release`, when the session closes, after 10 idle minutes (configurable), or on Stop. Over HTTP, a newer session of the same agent continues the leases its older sessions are not using, and a closed session's leases wait 2 minutes for it: some clients open a session for every call ([mcp.md](mcp.md#what-http-clients-may-do)).
+- A lease belongs to one MCP session, which may hold several devices. It ends on `phone_release`, when the session closes, after 10 idle minutes (configurable; not while a `phone_handoff` waits for the person), or on Stop. Over HTTP, a newer session of the same agent continues the leases its older sessions are not using, and a closed session's leases wait 2 minutes for it, or as long as a handoff waits for the person: some clients open a session for every call ([mcp.md](mcp.md#what-http-clients-may-do)).
 - Another session asking for a held device gets `lease_held` with the holder's task name. The person can revoke a lease from the device card.
 - A device that drops mid-action returns `uncertain`, then `device_offline`; if it reconnects within 60 s, the lease survives.
 - An MCP cancellation, or a session that closes, withdraws any open approval panel without acting.
@@ -205,13 +205,13 @@ Every action tool also takes `device?` (required when the session holds more tha
 screen 1080x2400 · app: Dinely (com.dinely.app) · portrait · keyboard hidden · focus [14]
 toast: "Added to cart"
 [3]  button "Back" @40,88
-[12] list "Cart" scrollable
+[12] list "Cart" @540,1200 scrollable
 [14] input "Note for the restaurant" @180,640 focused
 [15] button "Place order · $12.80" @360,800
 ocr "Delivery in 25–35 min" @200,300
 ```
 
-- One element per line: `[ref] role "label" @x,y state`. Coordinates are pixels of the screenshot the agent would receive, whose size opens every full screen.
+- One element per line: `[ref] role "label" @x,y state`. Coordinates are pixels of the screenshot the agent would receive, whose size opens every full screen. An element the read could not place has no `@x,y` (an iPhone or iPad read without its accessibility service places elements by their text only), and the first result that lists one says why.
 - A ref is a hash of role, label, ancestry and position among identical siblings; it stays the same while all four do.
 - After an action the result is a diff: lines start with `+` (added), `-` (removed) or `~` (changed). A new app, or a diff longer than the screen, sends the full screen.
 - Areas the accessibility tree cannot read (canvas, games, mini-programs, Flutter apps without semantics labels) are filled with `ocr` lines from local OCR. A screenshot is sent only on request or when OCR is not enough.
@@ -323,7 +323,7 @@ Edits of `rules.yaml` and `apps.yaml` made by hand while Pinky runs take effect 
 
 - A floating panel that never takes focus shows the screenshot with the target highlighted, the agent's `intent`, the matched rule, the task and the agent. A system notification appears too; clicking it opens the panel.
 - Choices: Allow (once) and Deny, and under More options: Allow for this task, Always allow *payments* in *Dinely*, Take over, Deny with a note.
-- The timeout runs from when the panel opens: 60 s by default, then Deny. A tool call blocks for at most 45 s and then returns `approval_pending`; a decision made while no call is open is kept for the next call with that id until the timeout.
+- The timeout runs from when the panel opens: 60 s by default, then Deny. A tool call blocks for at most 45 s and then returns `approval_pending`; a decision made while no call is open is kept for the next call with that id until the timeout. An agent's first connection waits 5 minutes, and a handoff 15. The person's Allow of a first connection and their hand-back count without a call: an agent that ended its turn, as one in a chat does, gets them whenever it comes back ([mcp.md](mcp.md#approvals)).
 - While an approval is open, the device accepts no other action; `phone_observe` and `phone_wait_for` still work.
 - An `approval_id` is single-use and bound to the device, lease, tool and arguments; a call with other arguments is refused.
 - On approval the gateway re-checks the target's label and position and the screen text shown in the panel (status bar excluded). Any change returns `stale`, and nothing is done.

@@ -502,6 +502,40 @@
   "@activityTitle": {
     "description": "The title in the Activity page's header. Activity lists the finished tasks by day."
   },
+  "addAndroidAddress": "Connect by IP address",
+  "@addAndroidAddress": {
+    "description": "Add phone › Android: a link under the steps, next to addPhoneOrWiFi, that opens Connect by IP address, for a phone whose adb already listens on the network, such as an Android 10 phone switched to Wi-Fi on another computer."
+  },
+  "addAndroidAddressDetail": "For a phone whose adb already listens on the network, such as one switched to Wi-Fi with adb tcpip or Use Wi-Fi instead… on another computer: enter its IP address and port 5555. For a phone paired with this computer, use the address at the top of Wireless debugging. A phone you removed comes back this way too. If the phone asks whether to allow debugging, tap Allow.",
+  "@addAndroidAddressDetail": {
+    "description": "Add phone › Connect by IP address: the line under the heading. Use Wi-Fi instead… is wiFiUse; Wireless debugging and Allow are Android's own names."
+  },
+  "addAndroidAddressDone": "Connected to {name} over Wi-Fi",
+  "@addAndroidAddressDone": {
+    "description": "A notice once Connect by IP address connected a phone; its page opens. name is the phone's name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "addAndroidAddressDonePhone": "Connected to the phone over Wi-Fi",
+  "@addAndroidAddressDonePhone": {
+    "description": "A notice once Connect by IP address connected a phone, when its name is unknown."
+  },
+  "addAndroidAddressErrUnreachable": "Couldn't connect at that address. Check the IP address and port, and that the phone is on the same network as this computer. After a restart, the phone stops listening until it's switched to Wi-Fi again over USB.",
+  "@addAndroidAddressErrUnreachable": {
+    "description": "Add phone › Connect by IP address: the error when nothing answered at the address typed."
+  },
+  "addAndroidAddressInvalid": "Enter the phone's IP address and port, like 192.168.1.20:5555.",
+  "@addAndroidAddressInvalid": {
+    "description": "Add phone › Connect by IP address: the error when what was typed is not an IP address and port."
+  },
+  "addAndroidAddressTitle": "Connect by IP address",
+  "@addAndroidAddressTitle": {
+    "description": "Add phone › Connect by IP address: the heading of the step that addAndroidAddress opens."
+  },
   "addAndroidBrandQuestion": "Which phone is it?",
   "@addAndroidBrandQuestion": {
     "description": "Add phone › Android: the label above the row of phone brands to pick from; the steps below follow the brand picked."
@@ -1844,9 +1878,9 @@
       }
     }
   },
-  "awayDialogUntil": "It lasts until the phone restarts. Turn it off here any time; once it's off, you can turn it on again only while the phone is near this computer.",
+  "awayDialogUntil": "It lasts until the phone restarts. Turn it off here any time; once it's off, you can turn it on again only while this computer reaches the phone another way, such as by cable or on the same Wi-Fi.",
   "@awayDialogUntil": {
-    "description": "The dialog: how long it lasts and how to turn it off."
+    "description": "The dialog: how long it lasts and how to turn it off. Another way means other than the connection through Tailscale at port 5555, which turning it off ends; besides a cable and the same Wi-Fi, a connection through Tailscale at the port Wireless debugging shows counts too."
   },
   "awayDialogWhat": "Pinky has the phone's adb listen on the network at port 5555, as adb tcpip does, and connects to it through Tailscale wherever the phone is.",
   "@awayDialogWhat": {
@@ -1892,9 +1926,9 @@
       }
     }
   },
-  "awayNotConnected": "Connect {name} by cable or on this computer's Wi-Fi to set it up.",
+  "awayNotConnected": "Connect {name} by cable or on this computer's Wi-Fi to set it up. While Tailscale runs on this computer, you can also connect it through Tailscale in Add phone › Android, at the port its Wireless debugging shows.",
   "@awayNotConnected": {
-    "description": "Under awayTitle when the phone is not connected.",
+    "description": "Under awayTitle when the phone is not connected; also when turning it on at an address entered by hand fails because the phone is not connected by cable or Wi-Fi, while Tailscale does not run on this computer. Add phone › Android is addPhoneLabel › Android, where addAndroidTailnet leads to the steps through Tailscale (tailnetTitle). Wireless debugging is Android's own name: use that of Android's settings.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -1940,9 +1974,9 @@
       }
     }
   },
-  "awayStoppedDesc": "{name}'s adb stopped listening on the network, as it does when the phone restarts. Turn it on again before you leave.",
+  "awayStoppedDesc": "{name}'s adb stopped listening on the network, as it does when the phone restarts. Turn it on again so Pinky can reach the phone through Tailscale wherever it is.",
   "@awayStoppedDesc": {
-    "description": "Under awayTitle while it is on but the phone's adb no longer listens.",
+    "description": "Under awayTitle while it is on but the phone's adb no longer listens, as after a restart. The phone is then connected by cable, on the same Wi-Fi, or through Tailscale at the port its Wireless debugging shows, maybe far from home: the text fits both at home and away.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -2490,7 +2524,7 @@
   },
   "checkBadKey": "The service didn't accept the API key. Check that it is a key of this service.",
   "@checkBadKey": {
-    "description": "A check of the model: the service refused the key (HTTP 401 or 403)."
+    "description": "A check of the model: the service refused the key (HTTP 401)."
   },
   "checkBusy": "The service is busy or limited the request. Try again in a moment.",
   "@checkBusy": {
@@ -2662,7 +2696,11 @@
   "@checkDiskImageTitle": {
     "description": "Checkup, an iPhone's item: the title of the item about Apple's developer disk image, the add-on that gives the iPhone its developer services."
   },
-  "checkHelperExpired": "Pinky on {phone} stopped working on {when, date, ::MMMMEEEEdjmm}: its signature ran out. Install it again with pinkyctl helper install on a Mac with Xcode; signed with a free Apple ID, it lasts 7 days.",
+  "checkForbidden": "The service refused the request. Check that this key may use this model, and that the service takes requests from your region and network: some services don't serve every country.",
+  "@checkForbidden": {
+    "description": "A check of the model: the service answered HTTP 403, refusing the request: the key may not be allowed to use the model, or the service may not take requests from the person's country, region or network (some services don't serve every country, or refuse some networks' addresses); settingsAskCheckDetail follows with its words."
+  },
+  "checkHelperExpired":"Pinky on {phone} stopped working on {when, date, ::MMMMEEEEdjmm}: its signature ran out. Install it again with pinkyctl helper install on a Mac with Xcode; signed with a free Apple ID, it lasts 7 days.",
   "@checkHelperExpired": {
     "description": "Checkup and the Phone screen, Pinky on the iPhone (WebDriverAgent): the signature (provisioning profile) made with the person's Apple ID ran out, so the iPhone no longer starts Pinky on the iPhone; pinkyctl helper install is a command that stays as it is; the button below opens how to install it. phone is the iPhone's name; when is when it ran out, with the time.",
     "placeholders": {
@@ -7280,7 +7318,7 @@
   },
   "needsAllow": "Allow",
   "@needsAllow": {
-    "description": "Primary button that allows the step once: on approval cards and in the floating approval panel."
+    "description": "Primary button that allows the step once: on approval cards and in the floating approval panel. Also the primary button on an agent's first-connection card, where it lets the agent use the phones as chosen above it: the agent and the remote agents' setup (remoteIntro) say \"allow\" too, so keep the same word."
   },
   "needsAllowTask": "Allow for this task",
   "@needsAllowTask": {
@@ -7364,13 +7402,9 @@
   "@needsAndTasksLabel": {
     "description": "The accessibility label of the Phones page's right-hand column, which holds the Needs you cards and the Tasks."
   },
-  "needsApprove": "Approve",
-  "@needsApprove": {
-    "description": "Primary button on an agent's first-connection card: lets the agent use the phones as chosen above it."
-  },
   "needsApproveNoApps": "Name at least one app",
   "@needsApproveNoApps": {
-    "description": "The tooltip of the disabled Approve button on a first-connection card, and of the disabled Save button under an agent in Settings › Agents, when \"Only the apps I choose\" is chosen and no app is named yet."
+    "description": "The tooltip of the disabled Allow button (needsAllow) on a first-connection card, and of the disabled Save button under an agent in Settings › Agents, when \"Only the apps I choose\" is chosen and no app is named yet."
   },
   "needsDecline": "Decline",
   "@needsDecline": {
@@ -7572,6 +7606,10 @@
   "@pairingConnectDetail": {
     "description": "Pair with a code: the line under pairingConnectTitle. Wireless debugging is Android's own name."
   },
+  "pairingConnectErrOffline": "Pinky reached the phone, but it didn't come online. If the phone asks whether to allow debugging, tap Allow, then try again.",
+  "@pairingConnectErrOffline": {
+    "description": "Pair with a code's connect step and Add phone › Connect by IP address: the error when adb connected at the address but the phone did not come online, most often because it waits for the person to allow this computer. Allow is Android's own name."
+  },
   "pairingConnectErrOther": "Couldn't connect: {detail}",
   "@pairingConnectErrOther": {
     "description": "Pair with a code: the error when connecting in the connect step failed for another reason. detail is the error, in English.",
@@ -7598,9 +7636,9 @@
   "@pairingErrNoAdb": {
     "description": "Pair over Wi-Fi: the error when adb does not work on this computer (no adb, or its server does not run); Add phone › Android, one step back, says why."
   },
-  "pairingErrNoNetwork": "This computer's adb server can't reach phones on your network, though Pinky can. If another program started it, quit that program or run adb kill-server in Terminal, and try again: Pinky then starts its own adb server. If Pinky started it, check that Pinky is on under System Settings › Privacy & Security › Local Network, and try again.",
+  "pairingErrNoNetwork": "This computer's adb server can't reach phones on your network, though Pinky can. Click Restart adb server… below: Pinky then starts its own adb server, and you can try again. If it still can't reach them, check that Pinky is on under System Settings › Privacy & Security › Local Network.",
   "@pairingErrNoNetwork": {
-    "description": "Pair over Wi-Fi, and connecting through Tailscale (macOS only): the error when the adb server gets no route to the phone's address, which Pinky itself reaches (the server lost Local Network access), and Pinky could not fix it by restarting its own server. adb kill-server is a command: keep it as it is. System Settings, Privacy & Security and Local Network are macOS's own names: use those of macOS in Simplified Chinese."
+    "description": "Pair over Wi-Fi, Connect by IP address, and connecting through Tailscale (macOS only): the error when the adb server gets no route to the phone's address, which Pinky itself reaches (on a Mac, the program that started the server lacks Local Network access), and Pinky did not restart the server: another program started it and phones or other programs use it (Pinky restarts an idle one by itself), or one Pinky started cannot reach the phone either. The Restart adb server… button follows (phoneServerRestart): use the same words. adb is Android's own tool name: keep it as it is. System Settings, Privacy & Security and Local Network are macOS's own names: use those of macOS in each language."
   },
   "pairingErrNotListening": "Nothing at that address is waiting to pair. Check the IP address and port in the Pair device with pairing code dialog, and keep it open until Pinky is done.",
   "@pairingErrNotListening": {
@@ -7696,6 +7734,10 @@
   "@pairingQRLabel": {
     "description": "Pair over Wi-Fi: the accessibility label of the QR code. Wireless debugging and Pair device with QR code are Android's own names."
   },
+  "pairingServerRestarted": "Restarted the adb server. Try again.",
+  "@pairingServerRestarted": {
+    "description": "A notice on Add phone › Android after Pinky restarted the adb server (phoneServerRestart) under the error of a pairing over Wi-Fi, a connection by IP address or one through Tailscale that failed because the server couldn't reach the network (pairingErrNoNetwork). The person then tries again; a QR pairing shows a new code by itself. adb is Android's own tool name: keep it as it is."
+  },
   "pairingStuckNoSearch": "Check that this computer is connected to Wi-Fi or Ethernet, or pair with a code instead. ({detail})",
   "@pairingStuckNoSearch": {
     "description": "Pair over Wi-Fi: the note's text under pairingStuckNoSearchTitle. detail is the error, in English.",
@@ -7788,7 +7830,7 @@
   },
   "panelAllowed": "Allowed",
   "@panelAllowed": {
-    "description": "The floating approval panel's confirmation title after Approve on an agent's first connection."
+    "description": "The floating approval panel's confirmation title after Allow on an agent's first connection."
   },
   "panelAllowedOnce": "Allowed once",
   "@panelAllowedOnce": {
@@ -8140,9 +8182,9 @@
   "@phoneAllPhones": {
     "description": "The Phones page's title when it shows every phone as live tiles."
   },
-  "phoneAwayOff": "{name} stopped taking connections from afar, as it does when the phone restarts. When it's near this computer again, turn Use away from home on again in Settings › Phones.",
+  "phoneAwayOff": "{name} stopped taking connections from afar, as it does when the phone restarts. Once this computer reaches it again another way, by cable, on the same Wi-Fi or through Tailscale at the port its Wireless debugging shows, turn Use away from home on again in Settings › Phones.",
   "@phoneAwayOff": {
-    "description": "An offline phone's page, for a phone used away from home whose adb stopped listening.",
+    "description": "An offline phone's page, for a phone used away from home whose adb stopped listening. Another way means other than the connection through Tailscale at port 5555 that stopped; a computer never on the phone's network (a server, a VM) connects it through Tailscale at the port Wireless debugging shows. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones. Wireless debugging is Android's own name: use that of Android's settings.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -8364,7 +8406,7 @@
   },
   "phoneServerRestart": "Restart adb server…",
   "@phoneServerRestart": {
-    "description": "The button on the page of an Android phone that this computer's adb server can't reach on the network, and in its checkup: restarts the adb server, after asking. adb is Android's own tool name: keep it as it is."
+    "description": "The button on the page of an Android phone that this computer's adb server can't reach on the network, in its checkup, and on Add phone › Android under a pairing over Wi-Fi, a connection by IP address or one through Tailscale that failed for that reason (pairingErrNoNetwork): restarts the adb server, after asking. adb is Android's own tool name: keep it as it is."
   },
   "phoneServerRestartTitle": "Restart the adb server?",
   "@phoneServerRestartTitle": {
@@ -8930,6 +8972,10 @@
   "@remoteCopyCommand": {
     "description": "Settings › Agents (Add an agent and Remote agents): the accessibility label of the copy button next to a command."
   },
+  "remoteCopyPublicURL": "Copy the public url",
+  "@remoteCopyPublicURL": {
+    "description": "Settings › Agents › Remote agents: the accessibility label of the copy button next to the public URL Tailscale Funnel gives Pinky at (remoteFunnelURL). The English has url in lower case."
+  },
   "remoteCopyTailnetURL": "Copy the tailnet url",
   "@remoteCopyTailnetURL": {
     "description": "Settings › Agents › Remote agents: the accessibility label of the copy button next to the tailnet URL (remoteTailnetURL). The English has url in lower case; tailnet is Tailscale's word for the person's private network: keep it."
@@ -8941,6 +8987,34 @@
   "remoteCopyURL": "Copy the url",
   "@remoteCopyURL": {
     "description": "Settings › Agents › Remote agents: the accessibility label of the copy button next to the URL. The English has url in lower case."
+  },
+  "remoteFunnelOff": "Turn off Tailscale Funnel",
+  "@remoteFunnelOff": {
+    "description": "Settings › Agents › Remote agents: the heading of how to turn Tailscale Funnel off for Pinky, at the end of Remote agents while Funnel gives Pinky to the whole internet (remoteFunnelURL). Tailscale Funnel is a product name: keep it."
+  },
+  "remoteFunnelOffForeground": "A tailscale funnel command running in a terminal on this computer puts Pinky on the internet. Stop that command there when your agent is done.",
+  "@remoteFunnelOffForeground": {
+    "description": "Settings › Agents › Remote agents: under remoteFunnelOff instead of a command, when Funnel is on through a tailscale funnel command that runs in a terminal window (started without --bg), which only stopping that command turns off. tailscale funnel is a command: keep it as it is. The person may run the command in any terminal app, so terminal is the common word for one here, not an app's name: don't put it in the brackets (「」) an app's name gets."
+  },
+  "remoteFunnelOffHint": "Run this on this computer. It stops Tailscale serving Pinky to your tailnet too; tailscale funnel status then shows what is still served.",
+  "@remoteFunnelOffHint": {
+    "description": "Settings › Agents › Remote agents: under remoteFunnelOff, above the command that turns Tailscale Funnel off for Pinky. tailscale funnel status is a command: keep it as it is. tailnet is Tailscale's word for the person's private network: keep it."
+  },
+  "remoteFunnelOffLabel": "Command to turn off Tailscale Funnel for Pinky",
+  "@remoteFunnelOffLabel": {
+    "description": "Settings › Agents › Remote agents: the accessibility label of the command under remoteFunnelOff. Tailscale Funnel is a product name: keep it."
+  },
+  "remoteFunnelURL": "Public URL (Tailscale Funnel)",
+  "@remoteFunnelURL": {
+    "description": "Settings › Agents › Remote agents: the row of the URL at which Tailscale Funnel gives Pinky to the whole internet, as https://macbook.tail1234.ts.net/mcp, shown instead of remoteTailnetURL while Funnel is on. Tailscale Funnel is a product name: keep it."
+  },
+  "remoteFunnelURLDesc": "Tailscale Funnel serves Pinky here to the whole internet, for agents that aren't on your tailnet. They need the agent token.",
+  "@remoteFunnelURLDesc": {
+    "description": "Settings › Agents › Remote agents: the line under remoteFunnelURL. Tailscale Funnel is a product name, tailnet is Tailscale's word for the person's private network: keep them. The agent token is the secret agents send (remoteToken)."
+  },
+  "remoteFunnelWarning": "Anyone on the internet can reach Pinky at this address, and only the agent token keeps them out. Turn Funnel off when your agent is done, and click New token if the token may have leaked.",
+  "@remoteFunnelWarning": {
+    "description": "Settings › Agents › Remote agents: a warning under the public URL (remoteFunnelURL) while Tailscale Funnel gives Pinky to the whole internet. Funnel is Tailscale Funnel, a product name: keep it. New token is the button next to the agent token (remoteNewToken): use its words."
   },
   "remoteHide": "Hide",
   "@remoteHide": {
@@ -8957,6 +9031,40 @@
   "remoteIntro": "For agents that can't start Pinky on this computer, such as one in a container. They connect over HTTP with the agent token, and you allow each one, as above.",
   "@remoteIntro": {
     "description": "Settings › Agents › Remote agents: the line under the heading. Agents on this computer start Pinky with a command (Add an agent, above it); the agent token is the secret agents present; as above refers to the connection requests above."
+  },
+  "remoteNewToken": "New token",
+  "@remoteNewToken": {
+    "description": "Settings › Agents › Remote agents: the small button on the Agent token row that makes a new agent token in place of the current one, after asking (remoteNewTokenTitle)."
+  },
+  "remoteNewTokenConfirm": "Make new token",
+  "@remoteNewTokenConfirm": {
+    "description": "The button of the dialog that asks before making a new agent token (remoteNewTokenTitle)."
+  },
+  "remoteNewTokenFailed": "Couldn't make a new agent token: {error}",
+  "@remoteNewTokenFailed": {
+    "description": "A notice when making a new agent token failed; the current token still works. error is what went wrong, in English.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "rename agent-token: permission denied"
+      }
+    }
+  },
+  "remoteNewTokenLabel": "Make a new agent token",
+  "@remoteNewTokenLabel": {
+    "description": "Settings › Agents › Remote agents: the accessibility label of the New token button (remoteNewToken)."
+  },
+  "remoteNewTokenMade": "New token made. Copy it again for agents that connect over HTTP.",
+  "@remoteNewTokenMade": {
+    "description": "Settings › Agents › Remote agents: the toast after a new agent token was made."
+  },
+  "remoteNewTokenMessage": "Agents that connect over HTTP with the current token are disconnected, and can't connect again until you give them the new one. Agents that start Pinky on this computer read the new token by themselves.",
+  "@remoteNewTokenMessage": {
+    "description": "The message of the dialog that asks before making a new agent token. Agents that start Pinky on this computer are those added with a command under Add an agent; they read the token from a file."
+  },
+  "remoteNewTokenTitle": "Make a new agent token?",
+  "@remoteNewTokenTitle": {
+    "description": "Settings › Agents › Remote agents: the title of the dialog that asks before making a new agent token (remoteNewToken)."
   },
   "remoteOthersWarning": "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your phones.",
   "@remoteOthersWarning": {
@@ -9022,7 +9130,7 @@
   "@remoteURLTitle": {
     "description": "Settings › Agents › Remote agents: the row of the URL agents connect to, as http://127.0.0.1:7465/mcp."
   },
-  "removePhoneAddBackAndroid": "To add it back later, plug it in, or pair it again over Wi-Fi in Add phone.",
+  "removePhoneAddBackAndroid": "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add phone.",
   "@removePhoneAddBackAndroid": {
     "description": "In the Remove phone dialog, for an Android phone that is offline now: how to add it back. Add phone is the sidebar's sidebarAddPhone."
   },
@@ -9178,7 +9286,7 @@
   "@removePhoneVirtual": {
     "description": "A note in the Remove phone dialog for an iOS Simulator or Android emulator."
   },
-  "removePhoneWiFi": "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again in Add phone, or plug it in.",
+  "removePhoneWiFi": "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again or connect by IP address in Add phone, or plug it in.",
   "@removePhoneWiFi": {
     "description": "In the Remove phone dialog, for an Android phone connected over Wi-Fi now. Add phone is the sidebar's sidebarAddPhone."
   },
@@ -9590,9 +9698,9 @@
   "@settingsAgentsAllowed": {
     "description": "Settings › Agents: the state at the end of an agent's row, next to a gray dot: allowed, and no task of it runs."
   },
-  "settingsAgentsApprove": "approve the agent",
+  "settingsAgentsApprove": "allow the agent",
   "@settingsAgentsApprove": {
-    "description": "Completes \"Couldn't …: <error>\" in a toast when allowing an agent's first connection fails: a verb phrase."
+    "description": "Completes \"Couldn't …: <error>\" in a toast when allowing an agent's first connection fails: a verb phrase, with the word of the card's Allow button (needsAllow)."
   },
   "settingsAgentsApps": "Apps",
   "@settingsAgentsApps": {
@@ -9665,6 +9773,64 @@
   "settingsAgentsNotAllowed": "Not allowed yet",
   "@settingsAgentsNotAllowed": {
     "description": "Settings › Agents: an agent's second line while its first connection waits for the person."
+  },
+  "settingsAgentsRemove": "Remove",
+  "@settingsAgentsRemove": {
+    "description": "Settings › Agents: a small button on the row of an agent the person allowed, beside Change, which asks before removing the agent from Pinky; and the button of that alert that removes it."
+  },
+  "settingsAgentsRemoveDone": "Removed {agent}",
+  "@settingsAgentsRemoveDone": {
+    "description": "Settings › Agents: a notice after the person removed an agent.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Claude Code"
+      }
+    }
+  },
+  "settingsAgentsRemoveFailed": "Couldn't remove {agent}: {reason}",
+  "@settingsAgentsRemoveFailed": {
+    "description": "Settings › Agents: a notice when removing an agent failed. reason is the error, in English.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Claude Code"
+      },
+      "reason": {
+        "type": "String",
+        "example": "context deadline exceeded"
+      }
+    }
+  },
+  "settingsAgentsRemoveLabel": "Remove {agent}",
+  "@settingsAgentsRemoveLabel": {
+    "description": "Settings › Agents: the accessibility label of the Remove button of an agent's row.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Claude Code"
+      }
+    }
+  },
+  "settingsAgentsRemoveMessage": "Pinky forgets that you allowed {agent}, what it may do and the actions you chose Always allow for it. If it is using a phone, its task stops. The next time it connects, Pinky asks you again. Its tasks stay in Activity.",
+  "@settingsAgentsRemoveMessage": {
+    "description": "Settings › Agents: the message of the alert before an agent is removed. Always allow is the approval card's choice (Settings › Safety lists what the person chose it for); Activity is the page of past tasks.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Claude Code"
+      }
+    }
+  },
+  "settingsAgentsRemoveTitle": "Remove {agent}?",
+  "@settingsAgentsRemoveTitle": {
+    "description": "Settings › Agents: the title of the alert before an agent is removed.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Claude Code"
+      }
+    }
   },
   "settingsAgentsRequest": "Connection request",
   "@settingsAgentsRequest": {
@@ -11186,9 +11352,9 @@
   "@tailnetConnect": {
     "description": "Button by a phone on the tailnet: connects to it."
   },
-  "tailnetConnectDetail": "Set each phone up once while it's near this computer, by cable or on the same Wi-Fi: turn on Use away from home for it in Settings › Phones. Pinky then reaches it through Tailscale wherever it is.",
+  "tailnetConnectDetail": "Set each phone up once while it's connected to this computer, by cable, on the same Wi-Fi or here at the port its Wireless debugging shows: turn on Use away from home for it in Settings › Phones. Pinky then reaches it through Tailscale wherever it is.",
   "@tailnetConnectDetail": {
-    "description": "Step 3: above the list of phones on the tailnet. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones."
+    "description": "Step 3: above the list of phones on the tailnet. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones. Here means this page: a phone that refuses Connect can be connected below at the port its Wireless debugging shows (tailnetPortField), which is how a server or a VM, never on the phone's network, sets it up. Wireless debugging is Android's own name; use that of Android's settings."
   },
   "tailnetConnectFailed": "Couldn't connect to {name}: {error}",
   "@tailnetConnectFailed": {
@@ -11280,9 +11446,9 @@
       }
     }
   },
-  "tailnetNotListeningDetail": "Set it up once while it's near this computer: connect it by cable or on the same Wi-Fi, then turn on Use away from home for it in Settings › Phones. If Wireless debugging is on on the phone, you can also enter the port it shows under IP address & Port.",
+  "tailnetNotListeningDetail": "Set it up once while it's near this computer: connect it by cable or on the same Wi-Fi, then turn on Use away from home for it in Settings › Phones. If Wireless debugging is on on the phone, you can instead enter the port it shows under IP address & Port, and turn on Use away from home once it's connected that way.",
   "@tailnetNotListeningDetail": {
-    "description": "Under tailnetNotListening. Wireless debugging and IP address & Port are Android's own names; use those of Android's Simplified Chinese settings."
+    "description": "Under tailnetNotListening, above the port field (tailnetPortField). Wireless debugging and IP address & Port are Android's own names; use those of Android's Simplified Chinese settings. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones."
   },
   "tailnetOpen": "Open Tailscale",
   "@tailnetOpen": {

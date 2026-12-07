@@ -1205,6 +1205,21 @@ const (
 	CompanionStartSettingIgnored = "setting_ignored"
 )
 
+// AppsNower is a Device whose app list is slow to read, as an iPhone's over
+// Wi-Fi (the installation proxy and SpringBoard's icon layout through the
+// tunnel: seconds, GitHub issue #276), and that keeps the list it read. The
+// gateway finds the app phone_launch and phone_app name in it, and calls
+// Apps for a name the list does not find, which may be an app installed
+// since.
+type AppsNower interface {
+	// AppsNow returns the apps as Apps does, from the list the driver has,
+	// at once, also when Apps would read the list again first: an old one is
+	// read again in the background, for later calls. It waits only when the
+	// driver has no list, none read yet or one an install or uninstall
+	// dropped.
+	AppsNow(ctx context.Context) ([]App, error)
+}
+
 // AppManager installs, updates, uninstalls and stops apps for agents
 // (phone_app, docs/notes/apps.md). The gateway asks the person first and
 // refuses Pinky's own apps and system apps itself; a driver only does what
@@ -1452,7 +1467,7 @@ const (
 	AwayNoTailscaleHere  = "tailscale_here"  // Tailscale does not run on this computer
 	AwayNoTailscaleThere = "tailscale_phone" // Tailscale is not connected on the phone, as when another VPN is on
 	AwayOtherTailnet     = "tailscale_other" // the phone's Tailscale is on another tailnet than this computer's
-	AwayNotConnected     = "not_connected"   // the phone is not connected to set it up (cable or Wi-Fi)
+	AwayNotConnected     = "not_connected"   // the phone is not connected to set it up (cable, Wi-Fi, or Tailscale at the port Wireless debugging shows)
 )
 
 // ErrNotListening is wrapped when a phone does not take connections at

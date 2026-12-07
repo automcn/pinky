@@ -2,6 +2,56 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1208.1 (2026-12-08)
+
+- On an iPhone, agents no longer see some notifications and app switcher cards of blocked apps for up to two minutes when the phone is slow to send its list of apps again.
+- On an iPhone, agents starting a task that lists the apps it needs, or reading an app's logs, no longer wait for the phone to send its list of apps again when Pinky already has one, and starting such a task now answers in time when the phone is slow to send that list. Thanks again @SamuelZ12 and @fyihang for the reports.
+
+## 2026.1207.11 (2026-12-07)
+
+- On a Mac, when pairing an Android phone over Wi-Fi, or connecting one by its IP address or through Tailscale, fails because this computer's adb server can't reach your network, Add phone now shows Restart adb server… right under the error: click it, then try again.
+
+## 2026.1207.10 (2026-12-07)
+
+- Android phones whose adb already listens on the network can now be connected by their address: in Add phone, choose Android, then click Connect by IP address. An Android 10 phone switched to Wi-Fi on another computer can be reached this way, for example from a virtual machine without USB, and a phone you removed comes back this way too, without a cable or pairing. Not yet tried on a real phone. Thanks @pigracing for reporting it.
+- On an iPhone over Wi-Fi, opening or uninstalling an app by its name no longer waits first for the phone's list of apps, which could take a few seconds. Thanks again @SamuelZ12 for reporting it.
+
+## 2026.1207.9 (2026-12-07)
+
+- You can now make a new agent token: click New token in Settings › Agents › Remote agents. Agents connected over HTTP with the old token are cut off until you give them the new one, and agents that start Pinky on this computer pick it up by themselves.
+- When Tailscale Funnel puts Remote agents' address on the internet, Settings › Agents › Remote agents now shows it as a public URL, with a warning and the command that turns Funnel off. Not yet tried with a real Tailscale Funnel.
+
+## 2026.1207.8 (2026-12-07)
+
+- When an agent connects for the first time, its card now waits 5 minutes for you instead of 60 seconds, and its button says Allow, the word the agent uses when it asks you.
+- Once you allow a new agent, it connects whenever it comes back, even if it ended its turn before you answered.
+- When you click Done to hand the phone back, the step now shows "You handed it back" right away instead of "Allowed, but the agent did not come back for it", and the agent still gets your note and the current screen if it comes back minutes later.
+- While an agent waits for you to hand the phone back, the phone stays with it as long as the card is open, even after 10 idle minutes or when the agent's app disconnects between turns. An agent that has to end its turn meanwhile is now told to ask you to tell it once you've handed the phone back.
+
+## 2026.1207.7 (2026-12-07)
+
+- You can now remove an agent in Settings › Agents. Pinky forgets that you allowed it, what it may do and the actions you chose Always allow for it, stops its task if it is using a phone, and asks you again the next time it connects. Its tasks stay in Activity.
+- When a phone connected over the network doesn't show up in Pinky, the diagnostics in Send Feedback… now say why: it was removed from Pinky on this computer (or ignored when Pinky found it), or it didn't answer when Pinky asked which phone it is.
+
+## 2026.1207.6 (2026-12-07)
+
+- Checking a model no longer blames the API key when the service refuses the request with HTTP 403, as some services do for countries they don't serve. Pinky now asks you to check that the key may use that model, and that the service takes requests from your region and network.
+- When a firewall in front of a model's service answers in its place with a web page, such as Cloudflare's "Access denied", a check and a task that ends in an error now show the page's title instead of the start of its markup.
+
+## 2026.1207.5 (2026-12-07)
+
+- Pinky now uses MyGo 0.11.1, the framework its window is built with, and gets some of its improvements: a triple click selects a whole paragraph, not just one line of it, in text boxes that take several lines, and a drop-down list no longer runs past the window's edge. On Windows, a finger scrolls on a touchscreen, and the installer puts Pinky in a folder of its own when the folder you choose already holds other files. Thanks @pseudoyu.
+
+## 2026.1207.4 (2026-12-07)
+
+- When a phone answers slowly, an agent's `phone_observe` with a screenshot now answers within the call's 45 s and says there was no time for the screenshot and how to get one, instead of ending in an unclear error. `phone_connect` now answers within that time too when the phone isn't back yet, instead of waiting up to about a minute. Thanks @fyihang for reporting it.
+- On an iPhone or iPad whose accessibility service doesn't answer, agents are now told why some elements on the screen come without a position, and how to tap them.
+
+## 2026.1207.3 (2026-12-07)
+
+- On Android, Use away from home can now be turned on over a Tailscale connection at the port Wireless debugging shows, so a computer that is never on the phone's network, such as a server or a VM, can set a phone up. A phone that restarted while away can be turned on again the same way: Settings › Phones now offers Turn on again for it, not Turn off. Not yet tried on a real phone.
+- Settings › Phones no longer briefly offers Turn on again when a phone set up for Use away from home comes back online, and its words for such a phone after a restart no longer say to turn it on again before you leave, since the phone may be away already.
+
 ## 2026.1207.2 (2026-12-07)
 
 - On an iPhone with AssistiveTouch on, an agent's tap on a button partly under the floating button now lands on the part that shows instead of opening AssistiveTouch's menu, and the agent sees the floating button. While the menu is open, Pinky keeps taps and swipes off it and tells the agent where it is and how to close it. Thanks @CharlesDaiii for reporting it.
