@@ -25,24 +25,25 @@ type fakeADB struct {
 	t  *testing.T
 	ln net.Listener
 
-	mu            sync.Mutex
-	services      []string // the server's mDNS services, "instance\ttype\taddr"
-	noMDNS        bool     // the server has no mDNS discovery (host:mdns:* fail)
-	code          string   // the code or password the phone accepts
-	guid          string   // reported by pair; "" for an old server
-	devices       []string // host:devices-l lines
-	connects      []string
-	disconnects   []string // host:disconnect arguments, with the port the server adds
-	pairs         int
-	autoSerial    string            // a serial the server adds by itself after pairing
-	props         map[string]string // getprop output by serial; none fails the shell
-	mute          bool              // a phone the server connects does not answer getprop: its shell fails
-	connectOK     map[string]bool   // addresses host:connect reaches; nil: all
-	quitOnConnect bool              // the server crashes on host:connect, as platform-tools 37 can
-	slowDevices   time.Duration     // how long host:devices-l takes, as on a busy computer
-	connectsOff   bool              // a phone host:connect reaches stays offline
-	noRoute       bool              // the server cannot reach the network: host:connect and host:pair get no route
-	failConnects  int               // the next host:connects fail, as a TLS handshake that failed
+	mu             sync.Mutex
+	services       []string // the server's mDNS services, "instance\ttype\taddr"
+	noMDNS         bool     // the server has no mDNS discovery (host:mdns:* fail)
+	code           string   // the code or password the phone accepts
+	guid           string   // reported by pair; "" for an old server
+	devices        []string // host:devices-l lines
+	connects       []string
+	disconnects    []string // host:disconnect arguments, with the port the server adds
+	pairs          int
+	autoSerial     string            // a serial the server adds by itself after pairing
+	props          map[string]string // getprop output by serial; none fails the shell
+	mute           bool              // a phone the server connects does not answer getprop: its shell fails
+	connectOK      map[string]bool   // addresses host:connect reaches; nil: all
+	quitOnConnect  bool              // the server crashes on host:connect, as platform-tools 37 can
+	slowDevices    time.Duration     // how long host:devices-l takes, as on a busy computer
+	connectsOff    bool              // a phone host:connect reaches stays offline
+	noRoute        bool              // the server cannot reach the network: host:connect and host:pair get no route
+	failNameLookup bool
+	failConnects   int // the next host:connects fail, as a TLS handshake that failed
 
 	known     []string // the phones the server paired with (adb_known_hosts.pb)
 	own       []string // what the driver's search sees, as services
@@ -236,7 +237,7 @@ func (f *fakeADB) handle(c net.Conn) {
 					break
 				}
 			}
-			if !found {
+			if !found || f.failNameLookup {
 				reply("failed to resolve host: '" + addr + "': nodename nor servname provided, or not known")
 				return
 			}

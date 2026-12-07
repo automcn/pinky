@@ -503,6 +503,10 @@ func (r *reconnector) isPhone(ctx context.Context, guid, serial string) (same, s
 func (r *reconnector) connect(ctx context.Context, guid, target, addr string) (string, error) {
 	p := r.p
 	err := p.cfg.Client.Connect(ctx, target)
+	if target != addr && addr != "" && errors.Is(err, adb.ErrResolveHost) && ctx.Err() == nil {
+		target = addr
+		err = p.cfg.Client.Connect(ctx, target)
+	}
 	if err == nil {
 		p.server.reached()
 		r.setCutOff(guid, false)

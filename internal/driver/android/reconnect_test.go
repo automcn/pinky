@@ -459,3 +459,19 @@ func TestReconnectByRenamedInstance(t *testing.T) {
 		t.Fatalf("connect targets: %q", connects)
 	}
 }
+
+func TestReconnectNameLookupFailsButAddressWorks(t *testing.T) {
+	f, p := newReconnectFake(t)
+	const addr = "192.0.2.1:41000"
+	f.set(func(f *fakeADB) {
+		f.known = []string{guidPixel}
+		f.services = []string{guidPixel + "\t_adb-tls-connect._tcp.\t" + addr}
+		f.own = f.services
+		f.failNameLookup = true
+	})
+	away, connected := p.wifi.reconnect(context.Background(), entries(t, p))
+	_, attempts := f.counts()
+	if away || !connected || !slices.Equal(attempts, []string{guidPixel + connectSuffix, addr}) || p.wifi.guidAt(addr) != guidPixel {
+		t.Fatalf("away=%v connected=%v attempts=%q remembered=%q", away, connected, attempts, p.wifi.guidAt(addr))
+	}
+}

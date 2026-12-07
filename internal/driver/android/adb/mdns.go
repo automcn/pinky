@@ -141,6 +141,9 @@ func (c *Client) pairQuery(ctx context.Context, service string) (string, error) 
 	return string(buf), nil
 }
 
+// ErrResolveHost means adb could not resolve the advertised service name.
+var ErrResolveHost = errors.New("failed to resolve host")
+
 // Connect connects the server to a phone's adb over the network, as
 // `adb connect` does. A phone already connected is not an error.
 func (c *Client) Connect(ctx context.Context, addr string) error {
@@ -151,6 +154,9 @@ func (c *Client) Connect(ctx context.Context, addr string) error {
 	resp = strings.TrimSpace(resp)
 	if strings.HasPrefix(resp, "connected to") || strings.HasPrefix(resp, "already connected to") {
 		return nil
+	}
+	if detail, ok := strings.CutPrefix(resp, "failed to resolve host:"); ok {
+		return fmt.Errorf("adb: connect %s: %w:%s", addr, ErrResolveHost, detail)
 	}
 	return fmt.Errorf("adb: connect %s: %s", addr, resp)
 }
